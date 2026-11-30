@@ -435,6 +435,8 @@ export function buildServer(
           pending: f.pending,
           behind: f.behind,
           proposed: !!f.proposedAt,
+          scratch: f.scratch,
+          plan: f.plan,
           url: designUrl(f.doc),
         })),
       })),
@@ -489,12 +491,30 @@ export function buildServer(
       hub.remove(key, `${principal.name} deleted ${d.name}`);
       return `Deleted ${key} "${d.name}". Its files were moved aside on the server.`;
     },
-    fork: async (design, name) => {
+    fork: async (design, name, plan) => {
       // From a fork: stacked on it (its diff and pull request are against that fork).
       const on = pick(design);
       editor(on);
-      const f = await gitOf(on).fork(principal, name, on.branch ? on.key : undefined);
-      return { key: f.key, url: designUrl(f.key), ...(on.branch ? { stackedOn: on.key } : {}) };
+      const f = await gitOf(on).fork(principal, name, on.branch ? on.key : undefined, plan);
+      return {
+        key: f.key,
+        url: designUrl(f.key),
+        scratch: principal.kind === "agent",
+        ...(on.branch ? { stackedOn: on.key } : {}),
+      };
+    },
+    describe: async (design, set) => {
+      const live = pick(design);
+      editor(live);
+      if (!live.branch)
+        throw new GitError(
+          'that\'s main; a plan goes on a fork (design {action: "fork", name, plan})',
+        );
+      gitOf(live).describe(live.key, set);
+      const f = gitOf(live)
+        .info()
+        .forks.find((x) => x.doc === live.key);
+      return `${live.key}: ${f?.scratch ? "a scratch fork" : "kept"}${f?.plan ? `, plan ${f.plan.split("\n").length} lines` : ", no plan"}. The person reads it in the Branches panel: ${designUrl(live.key)}`;
     },
     propose: async (design) => {
       const live = pick(design);

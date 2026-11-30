@@ -120,11 +120,7 @@ export function useSpotlight({
         const b = c && at(c.toId);
         return a && b && a !== b ? [[a, b] as [string, string]] : [];
       });
-      s.spotlight({
-        nodes,
-        pairs,
-        marked: [...new Set(whatsNew.changed.flatMap((id) => at(id) ?? []))],
-      });
+      s.spotlight({ nodes, pairs });
     } else if (tag) {
       s.spotlight({ nodes: boxesWithTag(idx, diagramId, tag), pairs: [] });
     } else {

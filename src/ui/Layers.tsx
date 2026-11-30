@@ -50,7 +50,15 @@ import { worldToScreen } from "../canvas/camera";
 import type { Scene, SceneView } from "../canvas/Scene";
 import { LinkIcon as SiteIcon } from "./Notes";
 
-const LAYER_IDS = ["comments", "groups", "tech", "references", "entities", "notes"] as const;
+const LAYER_IDS = [
+  "comments",
+  "groups",
+  "tech",
+  "references",
+  "entities",
+  "notes",
+  "code",
+] as const;
 export type LayerId = (typeof LAYER_IDS)[number];
 export type LayerState = Record<LayerId, boolean>;
 
@@ -77,6 +85,11 @@ const LAYER_INFO: Record<LayerId, { label: string; icon: React.ReactNode; hint: 
     hint: "The shapes each box uses: Order, PaymentProvider",
   },
   notes: { label: "Notes", icon: <StickyNote size={14} />, hint: "Each box's running notes" },
+  code: {
+    label: "Code",
+    icon: <Code2 size={14} />,
+    hint: "Boxes that have a code sketch are drawn as their code",
+  },
 };
 
 const DEFAULTS: LayerState = {
@@ -86,6 +99,7 @@ const DEFAULTS: LayerState = {
   references: false,
   entities: false,
   notes: false,
+  code: false,
 };
 const KEY = "archnm.layers";
 
@@ -203,6 +217,7 @@ export function layerCounts(
   let references = 0;
   let notes = 0;
   let entities = 0;
+  let code = 0;
   for (const n of nodes) {
     const o = idx.objects.get(n.id);
     if (!o || n.folded) continue;
@@ -210,8 +225,9 @@ export function layerCounts(
     references += referencesOf(idx, o).length;
     entities += entityRows(idx, o).length;
     if (o.notes?.trim()) notes++;
+    if (o.code) code++;
   }
-  return { tech, references, entities, notes };
+  return { tech, references, entities, notes, code };
 }
 
 /** A note's lines as checklist rows: "- [x] Done" → done. */

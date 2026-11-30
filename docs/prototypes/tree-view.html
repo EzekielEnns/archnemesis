@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Archnemesis · tree view</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161920; --field: #1b1f27; --field2: #222733;
+    --line: #262c36; --line-strong: #353d4a; --text: #e6e9ef; --muted: #8b93a3; --faint: #5d6576; --accent: #4f8cff;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --code: #f59e0b; --fn: #2dd4bf;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  button { font: inherit; color: inherit; }
+  .mono, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: #0c0e12; flex-wrap: wrap; }
+  .top b { color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; background: var(--field); color: var(--muted); padding: 5px 13px; cursor: pointer; }
+  .seg button.on { background: rgba(79,140,255,.18); color: var(--text); }
+  .top .sp { flex: 1; }
+  .btn { border: 1px solid var(--line-strong); background: var(--field2); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+  .wrap { display: grid; grid-template-columns: minmax(560px, 1.25fr) minmax(360px, 1fr); gap: 20px; padding: 18px 22px 60px; align-items: start; }
+  .intro { grid-column: 1 / -1; max-width: 900px; color: var(--muted); margin: 0; }
+  .intro b { color: var(--text); font-weight: 600; }
+  .pane { border: 1px solid var(--line); border-radius: 14px; background: #0c0e12; overflow: hidden; }
+  .pane h3 { margin: 0; padding: 10px 14px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .pane h3 .sp { flex: 1; }
+  .lens { padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 44px; }
+  .chip { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--field2); border: 1px solid var(--line); cursor: pointer; color: #c7ccd6; }
+  .chip.on { border-color: var(--accent); background: rgba(79,140,255,.16); color: var(--text); }
+
+  .tree { padding: 6px 0 10px; }
+  .r { display: flex; align-items: baseline; gap: 8px; padding: 2px 14px; cursor: pointer; white-space: nowrap; }
+  .r:hover { background: rgba(255,255,255,.04); }
+  .r.sel { background: rgba(79,140,255,.14); }
+  .r .tw { color: var(--faint); width: 12px; flex: none; text-align: center; font-size: 10px; }
+  .r .nm { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
+  .r.dir .nm { color: #cfd5df; font-weight: 600; }
+  .r .sum { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .r.new .nm { color: #9fb4d8; }
+  .r.dim { opacity: .32; }
+  .tag { font-size: 10px; padding: 0 6px; border-radius: 5px; flex: none; }
+  .tag.ex { background: rgba(52,211,153,.12); color: var(--ok); }
+  .tag.code { background: #2a2110; color: var(--code); }
+  .tag.step { background: var(--accent); color: #fff; font-weight: 700; min-width: 18px; text-align: center; }
+  .tag.step.now { box-shadow: 0 0 0 3px rgba(79,140,255,.3); }
+  .tag.ph { background: var(--field2); color: #c7ccd6; border: 1px solid var(--line-strong); }
+  .tag.may { background: rgba(52,211,153,.14); color: var(--ok); }
+  .tag.by { background: rgba(251,191,36,.14); color: var(--warn); }
+  .tag.no { background: rgba(248,113,113,.14); color: var(--bad); }
+  .r.me { box-shadow: inset 2px 0 0 var(--accent); }
+
+  .side { position: sticky; top: 58px; display: flex; flex-direction: column; gap: 14px; }
+  .info { padding: 12px 14px; }
+  .info .nm { font-size: 15px; font-weight: 650; }
+  .info .p { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .info .s { margin-top: 8px; color: #cfd5df; }
+  pre.code { margin: 10px 0 0; padding: 10px 12px; background: #0b0d11; border: 1px solid var(--line); border-radius: 10px; font-size: 11.5px; line-height: 1.55; overflow: auto; }
+  pre.txt { margin: 0; padding: 12px 14px; font-size: 11.5px; line-height: 1.5; overflow: auto; max-height: 420px; color: #cfd5df; }
+  .rules { padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12.5px; }
+  .rules .a { font-family: ui-monospace, Menlo, monospace; color: #cfd5df; }
+  .rules .b { color: var(--muted); }
+  .steps { padding: 6px 0; }
+  .st { display: flex; gap: 10px; padding: 6px 14px; cursor: pointer; color: var(--muted); }
+  .st.on { background: rgba(79,140,255,.14); color: var(--text); }
+  .st .i { width: 18px; text-align: right; color: var(--faint); flex: none; }
+  .st .c { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .hint { padding: 10px 14px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Tree view</b>
+  <span class="seg" id="lens">
+    <button data-l="plain" class="on">Tree</button>
+    <button data-l="imports">Who may import whom</button>
+    <button data-l="trace">One request through it</button>
+    <button data-l="phases">Phases</button>
+  </span>
+  <span class="sp"></span>
+  <button class="btn" id="copy">Copy as text</button>
+</div>
+
+<div class="wrap">
+  <p class="intro" id="intro"></p>
+  <div class="pane">
+    <h3><span>app-fe-hc</span><span class="sp"></span><span id="count"></span></h3>
+    <div class="lens" id="lensbar"></div>
+    <div class="tree" id="tree"></div>
+  </div>
+  <div class="side" id="side"></div>
+</div>
+
+<script>
+// Sample content: the tree the HumanCheck session wrote in chat. Each row is a box in the design
+// (a folder is a component or module with boxes inside; a file is a module), so this is the same
+// model as the diagram, read as an outline. [depth, name, summary, flags]
+// flags: x = exists today, p = phase it is built in, c = has a code sketch
+const T = [
+  [0, "apps/humancheck/", "the composition roots; the only place that imports adapters", { pkg: "app" }],
+  [1, "src/", ""],
+  [2, "main.ts", "picks the role", { x: 1 }],
+  [2, "role.ts", "", { x: 1 }],
+  [2, "build.ts", "build(env, registry) -> Built: each adapter's server(env), once", { p: 5, c: 1 }],
+  [2, "registry.ts", "the plain object of adapters and checks", { p: 5 }],
+  [2, "api.ts", "POST /sessions, POST /sessions/:id/act -> act(deps, …)", { p: 5, c: 1 }],
+  [2, "web.ts", "GET page -> view(session) -> screen inside a layout", { p: 5 }],
+  [2, "ui/", ""],
+  [3, "layouts/", "PhonePage, DesktopPage, DesktopDrawer", { p: 6 }],
+  [3, "screens/", "ScreenId -> component map, one file per screen", { p: 6 }],
+  [0, "packages/core/", "pure, no I/O; imports nothing but itself", { pkg: "core" }],
+  [1, "src/", ""],
+  [2, "ports/", "contact, liveness, sessions, configs, passes, publish", { p: 2 }],
+  [2, "define.ts", "Check, Action, StepResult, Adapter; defineCheck, defineAdapter", { p: 2, c: 1 }],
+  [2, "session.ts", "Session and its slices", { p: 2, c: 1 }],
+  [2, "plan.ts", "compile(config, registry) -> Plan; next(plan, session)", { p: 2, c: 1 }],
+  [2, "view.ts", "view(session, checks) -> View; ScreenId", { p: 2, c: 1 }],
+  [2, "decide.ts", "decide(session, policy) -> Outcome", { p: 10, c: 1 }],
+  [2, "wire.ts", "portsFor(plan, built) -> Ports", { p: 2, c: 1 }],
+  [2, "act.ts", "act(deps, sessionId, action, input) -> View", { p: 2, c: 1 }],
+  [2, "testing/", "in-memory ports for tests", { p: 2 }],
+  [0, "packages/checks/", "imports core/ports only; never a vendor", { pkg: "checks" }],
+  [1, "src/", ""],
+  [2, "arrive/", "actions: agree, decline", { p: 3 }],
+  [2, "contact/", "slice.ts, check.ts, report.ts", { p: 7 }],
+  [3, "slice.ts", "ContactSlice and its named transitions", { p: 7, c: 1 }],
+  [3, "check.ts", "actions: sendCode, verifyCode, resend, change", { p: 7, c: 1 }],
+  [3, "report.ts", "what this slice tells the dashboard and anti-evil", { p: 7 }],
+  [2, "face/", "actions: start, complete", { p: 9 }],
+  [0, "packages/adapters/", "imports core/ports plus its own SDK", { pkg: "adapters" }],
+  [1, "src/", ""],
+  [2, "valkey/sessions.ts", "Sessions: JSON value, sliding expiry, version check", { p: 4, c: 1 }],
+  [2, "fake/contact.ts", "Contact: code to the mail catcher, nothing really sent", { p: 7 }],
+  [2, "aws/server.ts", "Liveness: create session, read result", { p: 9, c: 1 }],
+  [2, "mock/liveness.ts", "Liveness: the Node half of the mock", { p: 9 }],
+  [0, "packages/liveness/", "browser only; React, Amplify, xstate stay in here", { pkg: "liveness" }],
+  [1, "src/mount.ts", "mountLiveness(element, options) -> unmount", { p: 8, c: 1 }],
+  [1, "src/vendor/", "the POC's copied Amplify screens + UPSTREAM.md", { p: 8 }],
+  [1, "patches/", "@aws-amplify__ui-react-liveness@3.6.9.patch", { p: 8 }],
+  [0, "packages/ui/", "Grant's hc components and primitives", { pkg: "ui", x: 1 }],
+  [0, "packages/db/", "Prisma schema, migrations, the migrate job", { pkg: "db", p: 11 }],
+  [0, "proto/", "buf.yaml and the message contracts", { pkg: "proto", p: 13 }],
+  [0, "infra/rekognition-mock/", "the streaming half of the mock", { x: 1 }],
+  [0, "e2e/", "happy path on the mock, browser matrix", { x: 1 }],
+].map(([d, name, sum, f], i) => ({ i, d, name, sum, ...(f ?? {}), dir: name.endsWith("/") }));
+// Which package each row is in, and its full path.
+let cur = null; const stack = [];
+for (const r of T) { if (r.d === 0) cur = r.pkg ?? null; r.in = cur; stack.length = r.d; stack.push(r.name); r.path = stack.join(""); }
+const row = (path) => T.find((r) => r.path.endsWith(path));
+
+// Who may import whom: the rule as the design holds it, one line per package.
+const MAY = { app: ["core", "checks", "adapters", "liveness", "ui", "db"], checks: ["core"], adapters: ["core", "db"], liveness: [], ui: [], core: [], db: [], proto: [] };
+const PKG = { app: "apps/humancheck", core: "core", checks: "checks", adapters: "adapters", liveness: "liveness", ui: "ui", db: "db", proto: "proto" };
+
+// One request, as the files it goes through, in order.
+const TRACE = [
+  ["api.ts", "POST /sessions/:id/act", "The route hands the action to act."],
+  ["act.ts", "act(deps, id, action, input)", "One session read, one check action, one commit."],
+  ["valkey/sessions.ts", "sessions.load(id)", "The session with its slices and pinned plan."],
+  ["wire.ts", "portsFor(plan, built)", "A lookup: which adapter fills each port."],
+  ["contact/check.ts", "check.actions.verifyCode(ctx, input)", "The check runs; it returns its new slice."],
+  ["contact/slice.ts", "withProven(slice)", "Only the slice's own transitions build it."],
+  ["valkey/sessions.ts", "sessions.commit(session)", "Saved with a version check."],
+  ["view.ts", "view(session, checks)", "The first unsatisfied step picks the screen."],
+];
+const PHASES = { 1: "Workspace and lint", 2: "Core generics", 3: "Arrive check", 4: "Sessions port + Valkey", 5: "App roots", 6: "Layouts and screens", 7: "Contact", 8: "Liveness package", 9: "Face", 10: "decide and Result", 11: "Prisma", 13: "buf contracts" };
+const CODE = {
+  "act.ts": `export const act = async (deps: Deps, id: SessionId, a: ActionRef, input: unknown): Promise<View> => {\n  const session = await deps.sessions.load(id);\n  const ports = portsFor(session.plan, deps.built);\n  const slice = await deps.checks[a.check].actions[a.action]({ ports, session }, input);\n  const next = advance(session, slice);\n  await deps.sessions.commit(next);\n  return view(next, deps.checks);\n};`,
+  "wire.ts": `export const portsFor = (plan: Plan, built: Built): Ports => ({\n  liveness: built[plan.ports.liveness].liveness,\n  sessions: built.valkey.sessions,\n});`,
+  "view.ts": `export const view = (s: Session, checks: Checks): View => {\n  const step = next(s.plan, s);\n  return { screen: checks[step.check].screen(s), progress: progressOf(s), brand: s.plan.brand };\n};`,
+  "contact/slice.ts": `export type ContactSlice = { email?: string; attempts: number; proven: boolean };\nexport const withProven = (s: ContactSlice): ContactSlice => ({ ...s, proven: true });\nexport const withWrongCode = (s: ContactSlice): ContactSlice => ({ ...s, attempts: s.attempts + 1 });`,
+};
+
+let lens = "plain", sel = row("act.ts").i, pkg = "checks", step = 0, phase = 2;
+const closed = new Set();
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const hidden = (r) => { for (let j = r.i - 1, d = r.d; j >= 0 && d > 0; j--) if (T[j].d < d) { if (closed.has(j)) return true; d = T[j].d; } return false; };
+
+const INTRO = {
+  plain: "<b>The same boxes, read as an outline.</b> Folders and files with what each one is for, the way you asked the agent to lay it out in chat. Green rows exist today; the rest are proposed. A row with <span class='tag code'>code</span> has a sketch: click it. Click a folder to fold it.",
+  imports: "<b>Who may import whom.</b> Pick a package: green is what it may import, amber is who imports it, red is off limits. The rule is part of the design (one line per package), so an agent can read it and a check can enforce it once the code exists.",
+  trace: "<b>One request through the tree.</b> A flow, shown as numbered stops on the files it passes through, with the call made at each. Step through it; the rest of the tree dims.",
+  phases: "<b>What gets built when.</b> Each row carries the phase it belongs to. Pick a phase to see what it adds; earlier phases stay lit as already built, later ones dim.",
+};
+function draw() {
+  document.querySelectorAll("#lens button").forEach((b) => b.classList.toggle("on", b.dataset.l === lens));
+  $("#intro").innerHTML = INTRO[lens];
+  $("#count").textContent = `${T.filter((r) => r.x).length} exist · ${T.filter((r) => !r.x && !r.dir).length} proposed files`;
+  const at = TRACE.map((t) => row(t[0]).i);
+  $("#lensbar").innerHTML = lens === "imports"
+    ? "Package: " + Object.keys(MAY).map((p) => `<span class="chip${p === pkg ? " on" : ""}" data-pkg="${p}">${PKG[p]}</span>`).join("")
+    : lens === "phases"
+      ? "Phase: " + Object.keys(PHASES).map((p) => `<span class="chip${+p === phase ? " on" : ""}" data-ph="${p}">${p}</span>`).join("") + `<span style="color:var(--text)">${PHASES[phase]}</span>`
+      : lens === "trace"
+        ? `<span class="chip" data-step="-1">‹ Back</span><span class="chip" data-step="1">Next ›</span> Step ${step + 1} of ${TRACE.length}: <span class="mono" style="color:var(--text)">${esc(TRACE[step][1])}</span>`
+        : "Everything in the design that has a path, nested as its folders are.";
+  $("#tree").innerHTML = T.filter((r) => !hidden(r)).map((r) => {
+    const tags = [], cls = ["r", r.dir ? "dir" : "", r.x ? "" : "new", r.i === sel ? "sel" : ""];
+    if (lens === "plain") { if (r.x) tags.push('<span class="tag ex">exists</span>'); if (r.c) tags.push('<span class="tag code">code</span>'); }
+    if (lens === "imports" && r.in) {
+      if (r.in === pkg) cls.push("me");
+      else if (MAY[pkg].includes(r.in)) { if (r.d === 0) tags.push('<span class="tag may">may import</span>'); }
+      else if (MAY[r.in]?.includes(pkg)) { if (r.d === 0) tags.push('<span class="tag by">imports it</span>'); }
+      else { cls.push("dim"); if (r.d === 0) tags.push('<span class="tag no">off limits</span>'); }
+    } else if (lens === "imports") cls.push("dim");
+    if (lens === "trace") {
+      const ns = at.map((x, n) => (x === r.i ? n : -1)).filter((n) => n >= 0);
+      if (ns.length) tags.unshift(...ns.map((n) => `<span class="tag step${n === step ? " now" : ""}">${n + 1}</span>`));
+      else if (!r.dir) cls.push("dim");
+    }
+    if (lens === "phases") {
+      if (r.x) tags.push('<span class="tag ex">exists</span>');
+      else if (r.p) { tags.push(`<span class="tag ph">phase ${r.p}</span>`); if (r.p > phase) cls.push("dim"); if (r.p === phase) cls.push("me"); }
+    }
+    return `<div class="${cls.join(" ")}" data-i="${r.i}" style="padding-left:${14 + r.d * 18}px"><span class="tw">${r.dir ? (closed.has(r.i) ? "▸" : "▾") : ""}</span><span class="nm">${esc(r.name)}</span>${tags.join("")}<span class="sum">${esc(r.sum)}</span></div>`;
+  }).join("");
+  const s = T[sel], code = Object.entries(CODE).find(([k]) => s.path.endsWith(k))?.[1];
+  let side = `<div class="pane"><h3>${s.dir ? "Folder" : "File"}</h3><div class="info"><div class="nm mono">${esc(s.name)}</div><div class="p mono">${esc(s.path)}</div><div class="s">${esc(s.sum) || "No summary yet."}</div>${
+    s.x ? '<div class="p">Exists today.</div>' : s.p ? `<div class="p">Proposed · built in phase ${s.p}: ${PHASES[s.p]}.</div>` : ""}${
+    code ? `<pre class="code">${esc(code)}</pre>` : s.c ? '<div class="p">Has a code sketch (not in this mock).</div>' : ""}</div></div>`;
+  if (lens === "imports") side = `<div class="pane"><h3>The rule</h3><div class="rules">${Object.entries(MAY).map(([p, to]) => `<span class="a">${PKG[p]}</span><span class="b">► ${to.length ? to.map((t) => PKG[t]).join(", ") : "nothing of ours"}</span>`).join("")}</div><div class="hint">Written once on the design. With the repo mapped, a check lists any import that breaks it.</div></div>` + side;
+  if (lens === "trace") side = `<div class="pane"><h3>POST /sessions/:id/act</h3><div class="steps">${TRACE.map((t, n) => `<div class="st${n === step ? " on" : ""}" data-go="${n}"><span class="i">${n + 1}</span><div><div class="c">${esc(t[1])}</div><div>${esc(t[2])}</div></div></div>`).join("")}</div></div>` + side;
+  if (lens === "phases") { const mine = T.filter((r) => r.p === phase); side = `<div class="pane"><h3>Phase ${phase} · ${PHASES[phase]}</h3><div class="steps">${mine.map((r) => `<div class="st" data-sel="${r.i}"><div><div class="c">${esc(r.path)}</div><div>${esc(r.sum)}</div></div></div>`).join("") || '<div class="hint">Setup only: nothing in the tree.</div>'}</div><div class="hint">A phase lists the boxes it builds, so "what's in phase 7" is a filter, not a chat message.</div></div>` + side; }
+  $("#side").innerHTML = side;
+}
+function asText() {
+  const rows = T, out = ["app-fe-hc/"];
+  rows.forEach((r, n) => {
+    const last = !rows.slice(n + 1).some((x) => x.d <= r.d ? x.d === r.d : false) || (rows.slice(n + 1).find((x) => x.d <= r.d)?.d ?? -1) < r.d;
+    let pre = "";
+    for (let d = 0; d < r.d; d++) { const more = rows.slice(n + 1).find((x) => x.d <= d); pre += more && more.d === d ? "│   " : "    "; }
+    out.push(`${pre}${last ? "└── " : "├── "}${(r.name + " ").padEnd(Math.max(1, 30 - r.d * 4))}${r.x ? "(exists) " : ""}${r.sum}`.trimEnd());
+  });
+  return out.join("\n");
+}
+document.body.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-l],[data-i],[data-pkg],[data-ph],[data-step],[data-go],[data-sel],#copy");
+  if (!t) return;
+  if (t.id === "copy") { $("#side").innerHTML = `<div class="pane"><h3>As text <span class="sp"></span><span>what "Copy as text" puts on the clipboard</span></h3><pre class="txt">${esc(asText())}</pre><div class="hint">For a chat, a PR or a doc: the same outline the agent typed by hand.</div></div>`; return; }
+  const d = t.dataset;
+  if (d.l) lens = d.l;
+  else if (d.pkg) pkg = d.pkg;
+  else if (d.ph) phase = +d.ph;
+  else if (d.step) { step = Math.max(0, Math.min(TRACE.length - 1, step + +d.step)); sel = row(TRACE[step][0]).i; }
+  else if (d.go) { step = +d.go; sel = row(TRACE[step][0]).i; }
+  else if (d.sel) sel = +d.sel;
+  else if (d.i) { const r = T[+d.i]; if (r.dir && sel === r.i) closed.has(r.i) ? closed.delete(r.i) : closed.add(r.i); sel = r.i; }
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

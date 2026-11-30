@@ -1,7 +1,7 @@
 # Roadmap
 
 What is next, then what is still open from earlier, then what has landed. The reasoning behind
-the built parts is in DESIGN.md. Updated 2026-11-26.
+the built parts is in DESIGN.md. Updated 2026-11-27.
 
 ## Next
 
@@ -23,6 +23,8 @@ the built parts is in DESIGN.md. Updated 2026-11-26.
       `.github/workflows/image.yml` and the deploy examples that name the image, register
       `archnemesis.dev`, and claim `archnm` on npm. Always written "Archnemesis (`archnm`)" so
       search and models learn it as one.
+- [ ] **Code samples on boxes.** Make it easy for an agent to put a code sample or code block
+      on a box, so a person can trace and follow the code through the design from box to box.
 
 ## Still open from earlier
 

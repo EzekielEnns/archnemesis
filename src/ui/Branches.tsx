@@ -38,6 +38,7 @@ import {
   type Act,
 } from "./BranchMenu";
 import { Dialog } from "./Dialog";
+import { ForkPlan } from "./ForkPlan";
 
 type Toast = (text: string, tone?: "info" | "error") => void;
 
@@ -182,7 +183,9 @@ export function BranchesView({ store, toast, diff, onRepo }: Props) {
           <>
             <div className="br-cur-t">
               <span className="br-swatch" />
-              <span className="br-cur-name">{store.branch}</span>
+              <span className="br-cur-name" title={store.branch}>
+                {store.branch}
+              </span>
               <span className="br-from">from main</span>
               <span className="grow" />
               <button
@@ -203,6 +206,13 @@ export function BranchesView({ store, toast, diff, onRepo }: Props) {
                 <Trash2 size={14} />
               </button>
             </div>
+            {fork && (
+              <ForkPlan
+                fork={fork}
+                busy={!!busy}
+                save={(set) => void act("plan", () => store.gitAction.describe(set))}
+              />
+            )}
             {diff && (
               <button
                 className={`br-changes${diff.on ? " on" : ""}`}
@@ -358,7 +368,7 @@ export function BranchesView({ store, toast, diff, onRepo }: Props) {
             lane={i < forks.length - 1 || history.length > 0 ? "through" : "end"}
             name={f.name}
             who={f.by ?? "someone"}
-            meta={`${f.by ?? "someone"}${f.agent ? " (agent)" : ""} · ${ago(f.createdAt)}`}
+            meta={`${f.scratch ? "scratch · " : ""}${f.by ?? "someone"}${f.agent ? " (agent)" : ""} · ${ago(f.createdAt)}`}
             extra={
               <>
                 <ForkIcons f={f} />

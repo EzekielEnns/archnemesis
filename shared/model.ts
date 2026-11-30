@@ -91,6 +91,9 @@ export interface ModelObject {
   /** A function's inputs and what it returns: "(Cart, UserId) -> Order". Its types that are
    * entities are linked from it. */
   signature?: string;
+  /** A sketch of its code: the shape of it, in its real language, a few lines. Drawn on the box
+   * with the Code layer on. */
+  code?: string;
   /** A table's columns, in order. */
   columns?: Column[];
   status: Status;

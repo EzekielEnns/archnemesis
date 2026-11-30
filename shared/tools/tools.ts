@@ -389,13 +389,20 @@ Answer a person's question in its thread, and resolve only what's settled.`,
   {
     name: "design",
     title: "Designs and forks",
-    description: `list designs and their forks; create one (from: empty, example); fork (a named fork of a design that follows git; with design: a fork, stacked on that fork: its diff and pull request are against it, so a plan on an unmerged map proposes only the plan); propose (saves the fork and gives the pull-request link: hand it to the person, they merge); delete (call without confirm first, ask the person, then confirm: true); discard (your own fork).`,
+    description: `list designs and their forks; create one (from: empty, example); fork (a named fork of a design that follows git, one per idea you try, name it for the idea; plan: what it's for; with design: a fork, stacked on that fork: its diff and pull request are against it, so a plan on an unmerged map proposes only the plan); plan (set a fork's plan: the goal, what's in and out, the steps, what's still open for the person; it replaces the one there, and they read it beside the fork); keep (a scratch fork they chose: it stays); propose (saves the fork and gives the pull-request link: hand it to the person, they merge); delete (call without confirm first, ask the person, then confirm: true); discard (your own fork).`,
     input: {
       action: z.enum(DESIGN_ACTIONS).optional(),
       design: design_,
       name: z.string().optional(),
       key: z.string().optional(),
       from: z.enum(["empty", "example", "code"]).optional(),
+      plan: z
+        .string()
+        .max(8000)
+        .optional()
+        .describe(
+          "With fork or plan: the fork's plan in plain lines: Goal, In, Out, Steps (numbered), Undecided (what the person has to decide).",
+        ),
       confirm: z.boolean().optional(),
     },
     annotations: { destructiveHint: true },

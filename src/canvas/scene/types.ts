@@ -43,8 +43,6 @@ export interface Spotlight {
   steps?: { from: string; to: string; n: number }[];
   /** A path: its route lit in one colour (amber), no numbers. */
   tone?: "path";
-  /** What's new on a fork: these boxes get a ✦ (the rest of nodes are where it plugs in). */
-  marked?: string[];
 }
 
 /** The SVG text of a technology's logo (null when there is none), in its brand colour. */

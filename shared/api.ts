@@ -65,6 +65,10 @@ export interface ForkInfo {
   proposedAt: string | null;
   /** Its pull request, when Archnemesis opened one on GitHub. */
   pr: PullState | null;
+  /** A try at an idea (an agent's fork starts as one) until someone keeps or proposes it. */
+  scratch?: boolean;
+  /** What it's for: the goal, what's in and out, the steps, what's still open. */
+  plan?: string | null;
 }
 
 /** One person (or agent) connected to one document, for "who's on Archnemesis". */

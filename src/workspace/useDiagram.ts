@@ -2,6 +2,7 @@
 // with boxes opened in place), the room made for rows under boxes, and the frames grown to hold
 // references.
 import { useMemo } from "react";
+import { codeGraph } from "../../shared/codeview.ts";
 import {
   projectDiagram,
   colorGraph,
@@ -96,7 +97,11 @@ export function useDiagram({
     const refs = layoutParts(idx, g.nodes, layers, undefined, (id) =>
       diagramId ? idx.placements.get(diagramId)?.get(id)?.parts : undefined,
     );
-    return refs.size ? { ...g, groups: growFrames(g.groups, g.nodes, refs) } : g;
+    const out = refs.size ? { ...g, groups: growFrames(g.groups, g.nodes, refs) } : g;
+    // The Code layer: boxes with a sketch are drawn as their code, and the rest make room.
+    if (!layers.code) return out;
+    const folded = new Set(out.nodes.filter((n) => n.folded).map((n) => n.id));
+    return codeGraph(out, (id) => (folded.has(id) ? undefined : idx.objects.get(id)?.code)).graph;
   }, [graph, idx, layers, spread, diagramId]);
   return { colorBy, graph, legend, exploded, spread, drawn };
 }

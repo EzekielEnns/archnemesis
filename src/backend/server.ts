@@ -180,6 +180,7 @@ function gitApi(): NonNullable<Backend["git"]> {
     merge: (doc) => post(docPath(doc, "/merge")),
     propose: (doc) => post(docPath(doc, "/propose")),
     discard: async (doc) => void (await post(docPath(doc, "/discard"))),
+    describe: async (doc, set) => void (await post(docPath(doc, "/plan"), set)),
     whatsNew: async (doc) => {
       const res = await send(docPath(doc, "/new"), { auth: true });
       return res.ok ? ((await res.json()) as WhatsNew) : null;

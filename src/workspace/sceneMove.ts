@@ -142,6 +142,10 @@ export function moveHandler(latest: LatestRef): SceneCallbacks["onMove"] {
       : dropped;
     const { idx: i, diagramId: d, run: r, graph: g, spread: sp, exploded: ex } = latest.current;
     if (!d) return;
+    if (latest.current.codeOn) {
+      latest.current.toast("Turn the Code layer off to move boxes");
+      return;
+    }
     // A box opened here moved things over to make room: they're saved where they really are.
     const moves = drawnMoves.map((m) => {
       const off = ex?.moved.get(m.id);

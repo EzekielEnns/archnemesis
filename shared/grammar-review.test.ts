@@ -504,7 +504,7 @@ describe("14. a field's problem", () => {
       }),
     );
     expect(errors(ps)).toEqual([
-      'model/a.yaml:5: hungry-human: unknown field "statuss" (did you mean status?); allowed: kind, name, in, context, tech, icon, path, signature, uses, package, columns, status, external, tags, refs, sources, references, notes, guess',
+      'model/a.yaml:5: hungry-human: unknown field "statuss" (did you mean status?); allowed: kind, name, in, context, tech, icon, path, signature, code, uses, package, columns, status, external, tags, refs, sources, references, notes, guess',
       'model/a.yaml:6: hungry-human: external is true or left out (got "no")',
       'model/a.yaml:7: hungry-human: in: no object "rockett" (did you mean rocket?)',
     ]);

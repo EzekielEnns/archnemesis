@@ -20,7 +20,7 @@ stdenv.mkDerivation (finalAttrs: {
     pnpm = pnpm_10;
     fetcherVersion = 5;
     # The same on macOS and Linux. Changing pnpm-lock.yaml changes it: set lib.fakeHash, build, copy the "got".
-    hash = "sha256-8yGJoTrHhjNQRXWvPqo4vT3b/kSxLoxpl7CqQ5dchw8=";
+    hash = "sha256-Ss7USV8FdUW3fwwRzA613lUjTjjh3RYdaZDwNb2SDTQ=";
   };
 
   buildPhase = ''

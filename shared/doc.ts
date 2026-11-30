@@ -220,6 +220,7 @@ function wellFormed(table: Table, r: Record<string, unknown>, key?: string): boo
         pathOk(r.path) &&
         packageOk(r.package) &&
         optText(r.signature, 500) &&
+        optText(r.code, 20_000) &&
         columnsOk(r.columns) &&
         (r.external === undefined || typeof r.external === "boolean") &&
         (r.tags === undefined ||

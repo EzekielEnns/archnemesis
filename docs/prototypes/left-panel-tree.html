@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Archnemesis · the tree in the left panel</title>
+<style>
+  :root { --bg: #0f1115; --panel: #14171d; --field: #1b1f27; --field2: #222733; --line: #262c36; --line-strong: #353d4a;
+    --text: #e6e9ef; --muted: #8b93a3; --faint: #5d6576; --accent: #4f8cff; --ok: #34d399; --warn: #fbbf24; --code: #f59e0b; --fork: #f59e0b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+  .mono, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .canvas { position: fixed; inset: 0; background: radial-gradient(circle, #1a1e27 1px, transparent 1px) 0 0 / 22px 22px, var(--bg); }
+  .note { position: fixed; top: 12px; right: 14px; width: 330px; max-height: 250px; overflow: auto; background: #0c0e12; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; color: var(--muted); font-size: 12.5px; z-index: 4; }
+  .note b { color: var(--text); }
+  .note ul { margin: 6px 0 0; padding-left: 16px; }
+  .bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }
+  .bar i { width: 28px; height: 28px; border-radius: 7px; background: var(--field); display: block; }
+  .bar i:first-child { background: rgba(79,140,255,.3); }
+  .gbox { position: absolute; border: 1px solid var(--line-strong); background: #171a21; border-radius: 10px; padding: 8px 11px; font-size: 12px; color: #cfd5df; }
+  .gbox small { display: block; color: var(--muted); }
+  .gbox.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,140,255,.2); }
+  .gbox .num { position: absolute; top: -9px; left: -9px; }
+
+  .panel { position: fixed; top: 10px; left: 10px; bottom: 60px; width: 224px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; transition: width .18s; z-index: 3; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+  .panel.wide { width: 620px; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+  .head .br { font-weight: 650; color: var(--fork); flex: 1; }
+  .ic { white-space: nowrap; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; cursor: pointer; color: var(--muted); border: 0; background: none; font-size: 12px; flex: none; }
+  .ic:hover { background: var(--field); color: var(--text); }
+  .ic.on { background: rgba(79,140,255,.18); color: var(--text); }
+  .tools { display: flex; align-items: center; gap: 2px; padding: 2px 8px 8px; border-bottom: 1px solid var(--line); }
+  .tools .sep { width: 1px; height: 14px; background: var(--line-strong); margin: 0 4px; }
+  .tools .sp { flex: 1; }
+  .sub { padding: 6px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 5px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 11.5px; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--field2); border: 1px solid var(--line); cursor: pointer; color: #c7ccd6; }
+  .chip.on { border-color: var(--accent); background: rgba(79,140,255,.16); color: var(--text); }
+  .body { flex: 1; overflow: auto; padding: 0 0 8px; }
+  .r { display: flex; align-items: center; gap: 6px; padding: 3px 10px; cursor: pointer; white-space: nowrap; min-height: 24px; }
+  .r:hover { background: rgba(255,255,255,.04); }
+  .r.sel { background: rgba(79,140,255,.16); box-shadow: inset 2px 0 0 var(--accent); }
+  .r .tw { width: 10px; color: var(--faint); font-size: 9px; flex: none; text-align: center; }
+  .r .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--code); flex: none; }
+  .r.dir .dot { border-radius: 50%; background: #f472b6; }
+  .r .nm { font-size: 12.5px; }
+  .r.file .nm { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
+  .r.new .nm { color: #a9b9d6; }
+  .r .sum { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; display: none; }
+  .panel.wide .r .sum { display: block; }
+  .r .end { margin-left: auto; display: flex; gap: 4px; flex: none; }
+  .panel.wide .r .end { margin-left: 0; order: 2; }
+  .r.dim { opacity: .3; }
+  .r.root { position: sticky; top: 0; z-index: 1; background: var(--panel); border-bottom: 1px solid var(--line); padding-top: 5px; padding-bottom: 5px; }
+  .r.root .nm { font-family: ui-monospace, Menlo, monospace; font-weight: 650; }
+  .r.root .repo { color: var(--muted); font-size: 11px; }
+  .tag { font-size: 9.5px; padding: 0 5px; border-radius: 4px; line-height: 15px; }
+  .tag.ex { background: rgba(52,211,153,.12); color: var(--ok); }
+  .tag.code { background: #2a2110; color: var(--code); }
+  .tag.ph { background: var(--field2); color: #c7ccd6; }
+  .num { font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 8px; background: var(--accent); color: #fff; display: inline-block; }
+  .num.now { box-shadow: 0 0 0 3px rgba(79,140,255,.3); }
+  .peek { position: fixed; z-index: 6; background: #0c0e12; border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 10px; max-width: 320px; font-size: 12px; color: #cfd5df; pointer-events: none; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .menu { position: fixed; z-index: 7; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 9px; padding: 4px; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .menu div { padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .menu div:hover { background: var(--field2); }
+  .story { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; z-index: 4; max-width: 720px; }
+  .story.on { display: flex; }
+  .story button, .playbtn { border: 1px solid var(--line-strong); background: var(--field2); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  .story .c { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .story .t { color: var(--muted); font-size: 12px; }
+  .playbtn { position: fixed; bottom: 14px; left: 250px; z-index: 4; }
+  .card { position: fixed; right: 14px; bottom: 14px; width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; z-index: 4; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+  .card .nm { font-size: 15px; font-weight: 650; }
+  .card .p { color: var(--muted); font-size: 12px; }
+  .card .s { margin-top: 6px; color: #cfd5df; }
+  .card .row { margin-top: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; display: flex; gap: 8px; color: var(--muted); }
+  .card .row b { color: var(--text); font-weight: 600; }
+  .card pre { margin: 8px 0 0; padding: 8px 10px; background: #0b0d11; border: 1px solid var(--line); border-radius: 9px; font-size: 11px; line-height: 1.5; overflow: auto; max-height: 190px; }
+  .toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: #0c0e12; border: 1px solid var(--line-strong); border-radius: 9px; padding: 7px 12px; z-index: 8; display: none; }
+  .sk { border-top: 1px solid var(--line-strong); max-height: 38%; overflow: auto; padding-bottom: 6px; flex: none; }
+  .skh { display: flex; align-items: center; gap: 6px; padding: 7px 10px 4px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+  .skh .n { color: var(--muted); } .skh .chip { text-transform: none; letter-spacing: 0; }
+  .pen { color: var(--warn); flex: none; }
+  .skr .nm { overflow: hidden; text-overflow: ellipsis; color: #d9dee8; }
+  .panel.wide .skr .nm { overflow: visible; }
+  .skbar { position: fixed; top: 56px; right: 360px; display: none; align-items: center; gap: 8px; padding: 7px 10px; background: #1d1a10; border: 1px dashed #6b5a1e; border-radius: 11px; z-index: 4; }
+  .skbar .t { color: var(--muted); font-size: 12px; } .skbar button { border: 1px solid var(--line-strong); background: var(--field2); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+  .gbox.draft { border-style: dashed; border-color: #6b5a1e; background: #1a1810; }
+  .sknote { position: absolute; top: 108px; color: var(--muted); font-size: 12.5px; }
+  .card .pl { margin-top: 6px; color: #cfd5df; font-size: 12.5px; } .card .pl b { color: var(--muted); font-weight: 600; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="canvas" id="cv"></div>
+<div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="note"><b>The tree, inside the real left panel.</b> Nothing new on screen except three small things in the panel's tool row.
+  <ul>
+    <li><b>⇔</b> widens the panel so each row shows its one line. Click again for names only (hover a row to peek).</li>
+    <li><b>◔</b> filters by phase.</li>
+    <li><b>Play</b> (bottom) runs a flow: the files it passes through get numbers in the tree and light up on the canvas.</li>
+    <li>Right-click a row: copy the tree as text.</li>
+    <li>Click a row: the box is picked and its card opens, as today.</li>
+    <li><b>Sketches</b> (bottom of the panel): throwaway diagrams with a plan. Versions stay; "Put into a fork" keeps one.</li>
+  </ul>
+</div>
+
+<div class="panel" id="panel">
+  <div class="head"><span style="color:var(--fork)">⑂</span><span class="br">agent-agent</span><button class="ic" title="Saved">▣</button><button class="ic" title="Settings">⚙</button></div>
+  <div class="tools">
+    <button class="ic" title="The whole design">☰</button><button class="ic on" title="Just the code">&lt;/&gt;</button><button class="ic" title="Branches">⑂</button>
+    <span class="sep"></span><button class="ic" title="What's new">±</button><button class="ic" title="Search">⌕</button>
+    <span class="sep"></span><button class="ic" id="phbtn" title="Filter by phase">◔</button><button class="ic" id="wide" title="Show what each one is for">⇔</button>
+    <span class="sp"></span><button class="ic" title="Pin">⌖</button><button class="ic" title="Close">✕</button>
+  </div>
+  <div class="sub" id="sub" style="display:none"></div>
+  <div class="body" id="tree"></div>
+  <div class="sk" id="sk"></div>
+</div>
+<div class="skbar" id="skbar"></div>
+<div class="peek" id="peek"></div>
+<div class="menu" id="menu"><div data-copy>Copy tree as text</div><div data-copy="here">Copy this folder as text</div><div>Open its diagram</div></div>
+<button class="playbtn" id="play">▶ Play "One request"</button>
+<div class="story" id="story"></div>
+<div class="card" id="card"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const T = [
+  [0, "apps/humancheck/", "the composition roots; the only place that imports adapters", { pkg: "app" }],
+  [1, "src/", ""],
+  [2, "main.ts", "picks the role", { x: 1 }],
+  [2, "role.ts", "", { x: 1 }],
+  [2, "build.ts", "build(env, registry) -> Built: each adapter's server(env), once", { p: 5, c: 1 }],
+  [2, "registry.ts", "the plain object of adapters and checks", { p: 5 }],
+  [2, "api.ts", "POST /sessions, POST /sessions/:id/act -> act(deps, …)", { p: 5, c: 1 }],
+  [2, "web.ts", "GET page -> view(session) -> screen inside a layout", { p: 5 }],
+  [2, "ui/", ""],
+  [3, "layouts/", "PhonePage, DesktopPage, DesktopDrawer", { p: 6 }],
+  [3, "screens/", "ScreenId -> component map, one file per screen", { p: 6 }],
+  [0, "packages/core/", "pure, no I/O; imports nothing but itself", { pkg: "core" }],
+  [1, "src/", ""],
+  [2, "ports/", "contact, liveness, sessions, configs, passes, publish", { p: 2 }],
+  [2, "define.ts", "Check, Action, StepResult, Adapter; defineCheck, defineAdapter", { p: 2, c: 1 }],
+  [2, "session.ts", "Session and its slices", { p: 2, c: 1 }],
+  [2, "plan.ts", "compile(config, registry) -> Plan; next(plan, session)", { p: 2, c: 1 }],
+  [2, "view.ts", "view(session, checks) -> View; ScreenId", { p: 2, c: 1 }],
+  [2, "decide.ts", "decide(session, policy) -> Outcome", { p: 10, c: 1 }],
+  [2, "wire.ts", "portsFor(plan, built) -> Ports", { p: 2, c: 1 }],
+  [2, "act.ts", "act(deps, sessionId, action, input) -> View", { p: 2, c: 1 }],
+  [2, "testing/", "in-memory ports for tests", { p: 2 }],
+  [0, "packages/checks/", "imports core/ports only; never a vendor", { pkg: "checks" }],
+  [1, "src/", ""],
+  [2, "arrive/", "actions: agree, decline", { p: 3 }],
+  [2, "contact/", "slice.ts, check.ts, report.ts", { p: 7 }],
+  [3, "slice.ts", "ContactSlice and its named transitions", { p: 7, c: 1 }],
+  [3, "check.ts", "actions: sendCode, verifyCode, resend, change", { p: 7, c: 1 }],
+  [3, "report.ts", "what this slice tells the dashboard and anti-evil", { p: 7 }],
+  [2, "face/", "actions: start, complete", { p: 9 }],
+  [0, "packages/adapters/", "imports core/ports plus its own SDK", { pkg: "adapters" }],
+  [1, "src/", ""],
+  [2, "valkey/sessions.ts", "Sessions: JSON value, sliding expiry, version check", { p: 4, c: 1 }],
+  [2, "fake/contact.ts", "Contact: code to the mail catcher, nothing really sent", { p: 7 }],
+  [2, "aws/server.ts", "Liveness: create session, read result", { p: 9, c: 1 }],
+  [2, "mock/liveness.ts", "Liveness: the Node half of the mock", { p: 9 }],
+  [0, "packages/liveness/", "browser only; React, Amplify, xstate stay in here", { pkg: "liveness" }],
+  [1, "src/mount.ts", "mountLiveness(element, options) -> unmount", { p: 8, c: 1 }],
+  [1, "src/vendor/", "the POC's copied Amplify screens + UPSTREAM.md", { p: 8 }],
+  [1, "patches/", "@aws-amplify__ui-react-liveness@3.6.9.patch", { p: 8 }],
+  [0, "packages/ui/", "Grant's hc components and primitives", { pkg: "ui", x: 1 }],
+  [0, "packages/db/", "Prisma schema, migrations, the migrate job", { pkg: "db", p: 11 }],
+  [0, "proto/", "buf.yaml and the message contracts", { pkg: "proto", p: 13 }],
+  [0, "infra/rekognition-mock/", "the streaming half of the mock", { x: 1 }],
+  [0, "e2e/", "happy path on the mock, browser matrix", { x: 1 }],
+].map(([d, name, sum, f], i) => ({ i, d, name, sum, ...(f ?? {}), dir: name.endsWith("/") }));
+// Which package each row is in, and its full path.
+let cur = null; const stack = [];
+for (const r of T) { if (r.d === 0) cur = r.pkg ?? null; r.in = cur; stack.length = r.d; stack.push(r.name); r.path = stack.join(""); }
+const row = (path) => T.find((r) => r.path.endsWith(path));
+
+// Who may import whom: the rule as the design holds it, one line per package.
+const MAY = { app: ["core", "checks", "adapters", "liveness", "ui", "db"], checks: ["core"], adapters: ["core", "db"], liveness: [], ui: [], core: [], db: [], proto: [] };
+const PKG = { app: "apps/humancheck", core: "core", checks: "checks", adapters: "adapters", liveness: "liveness", ui: "ui", db: "db", proto: "proto" };
+
+// One request, as the files it goes through, in order.
+const TRACE = [
+  ["api.ts", "POST /sessions/:id/act", "The route hands the action to act."],
+  ["act.ts", "act(deps, id, action, input)", "One session read, one check action, one commit."],
+  ["valkey/sessions.ts", "sessions.load(id)", "The session with its slices and pinned plan."],
+  ["wire.ts", "portsFor(plan, built)", "A lookup: which adapter fills each port."],
+  ["contact/check.ts", "check.actions.verifyCode(ctx, input)", "The check runs; it returns its new slice."],
+  ["contact/slice.ts", "withProven(slice)", "Only the slice's own transitions build it."],
+  ["valkey/sessions.ts", "sessions.commit(session)", "Saved with a version check."],
+  ["view.ts", "view(session, checks)", "The first unsatisfied step picks the screen."],
+];
+const PHASES = { 1: "Workspace and lint", 2: "Core generics", 3: "Arrive check", 4: "Sessions port + Valkey", 5: "App roots", 6: "Layouts and screens", 7: "Contact", 8: "Liveness package", 9: "Face", 10: "decide and Result", 11: "Prisma", 13: "buf contracts" };
+const CODE = {
+  "act.ts": `export const act = async (deps: Deps, id: SessionId, a: ActionRef, input: unknown): Promise<View> => {\n  const session = await deps.sessions.load(id);\n  const ports = portsFor(session.plan, deps.built);\n  const slice = await deps.checks[a.check].actions[a.action]({ ports, session }, input);\n  const next = advance(session, slice);\n  await deps.sessions.commit(next);\n  return view(next, deps.checks);\n};`,
+  "wire.ts": `export const portsFor = (plan: Plan, built: Built): Ports => ({\n  liveness: built[plan.ports.liveness].liveness,\n  sessions: built.valkey.sessions,\n});`,
+  "view.ts": `export const view = (s: Session, checks: Checks): View => {\n  const step = next(s.plan, s);\n  return { screen: checks[step.check].screen(s), progress: progressOf(s), brand: s.plan.brand };\n};`,
+  "contact/slice.ts": `export type ContactSlice = { email?: string; attempts: number; proven: boolean };\nexport const withProven = (s: ContactSlice): ContactSlice => ({ ...s, proven: true });\nexport const withWrongCode = (s: ContactSlice): ContactSlice => ({ ...s, attempts: s.attempts + 1 });`,
+};
+
+
+const GB = { "api.ts": [300, 110], "act.ts": [300, 250], "wire.ts": [560, 150], "view.ts": [300, 400], "valkey/sessions.ts": [560, 400], "contact/check.ts": [560, 270], "contact/slice.ts": [800, 270] };
+let sel = row("act.ts").i, wide = false, phase = 0, phOpen = false, playing = false, step = 0;
+const closed = new Set();
+let rootShut = false;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const hidden = (r) => { for (let j = r.i - 1, d = r.d; j >= 0 && d > 0; j--) if (T[j].d < d) { if (closed.has(j)) return true; d = T[j].d; } return false; };
+const stops = () => TRACE.map((t) => row(t[0]).i);
+function draw() {
+  $("#panel").classList.toggle("wide", wide);
+  $("#wide").classList.toggle("on", wide);
+  $("#phbtn").classList.toggle("on", phOpen || !!phase);
+  $("#sub").style.display = phOpen ? "flex" : "none";
+  $("#sub").innerHTML = `<span class="chip${!phase ? " on" : ""}" data-ph="0">all</span>` + Object.keys(PHASES).map((p) => `<span class="chip${+p === phase ? " on" : ""}" data-ph="${p}" title="${PHASES[p]}">${p}</span>`).join("") + (phase ? `<span style="color:var(--text)">${PHASES[phase]}</span>` : "");
+  const at = stops();
+  // The repo the paths are in, first and always in sight: where you are.
+  const root = `<div class="r dir root${rootShut ? " shut" : ""}" data-root><span class="tw">${rootShut ? "▸" : "▾"}</span><span class="repo">▤</span><span class="nm">app-fe-hc</span><span class="end"><span class="tag ph">repo</span></span><span class="sum">HumanCheck · ${T.filter((r) => r.x).length} exist, ${T.filter((r) => !r.x && !r.dir).length} proposed files</span></div>`;
+  $("#tree").innerHTML = root + (rootShut ? [] : T.filter((r) => !hidden(r))).map((r) => {
+    const cls = ["r", r.dir ? "dir" : "file", r.x ? "" : "new", r.i === sel ? "sel" : ""], end = [];
+    const ns = playing ? at.map((x, n) => (x === r.i ? n : -1)).filter((n) => n >= 0) : [];
+    end.push(...ns.map((n) => `<span class="num${n === step ? " now" : ""}">${n + 1}</span>`));
+    if (playing && !ns.length && !r.dir) cls.push("dim");
+    if (phase && !r.dir && r.p !== phase) cls.push("dim");
+    if (r.x) end.push('<span class="tag ex">exists</span>');
+    else if (phase && r.p === phase) end.push(`<span class="tag ph">phase ${r.p}</span>`);
+    if (r.c && !playing) end.push('<span class="tag code">code</span>');
+    return `<div class="${cls.join(" ")}" data-i="${r.i}" style="padding-left:${24 + r.d * 14}px"><span class="tw">${r.dir ? (closed.has(r.i) ? "▸" : "▾") : ""}</span><span class="dot"></span><span class="nm">${esc(r.name.replace(/\/$/, ""))}</span><span class="end">${end.join("")}</span><span class="sum">${esc(r.sum)}</span></div>`;
+  }).join("");
+  const now = playing ? row(TRACE[step][0]) : null;
+  $("#cv").innerHTML = Object.entries(GB).map(([k, [x, y]]) => { const r = row(k), n = playing ? TRACE.findIndex((t) => t[0] === k) : -1;
+    return `<div class="gbox${(now ? now.i === r.i : r.i === sel) ? " on" : ""}" style="left:${x + (wide ? 400 : 0)}px;top:${y}px">${playing && n >= 0 ? `<span class="num">${TRACE.map((t, m) => (t[0] === k ? m + 1 : 0)).filter(Boolean).join(",")}</span>` : ""}<span class="mono">${esc(k)}</span><small>module · future</small></div>`; }).join("");
+  $("#play").style.left = wide ? "646px" : "250px";
+  $("#play").textContent = playing ? "■ Stop" : '▶ Play "One request"';
+  const st = $("#story"); st.classList.toggle("on", playing);
+  if (playing) st.innerHTML = `<button data-step="-1">‹</button><span class="num now">${step + 1}</span><div><div class="c">${esc(TRACE[step][1])}</div><div class="t">${esc(TRACE[step][2])}</div></div><button data-step="1">›</button>`;
+  const s = T[sel], code = Object.entries(CODE).find(([k]) => s.path.endsWith(k))?.[1];
+  $("#card").innerHTML = `<div class="nm mono">${esc(s.name)}</div><div class="p mono">${esc(s.path)}</div><div class="s">${esc(s.sum) || "No summary yet."}</div><div class="p" style="margin-top:4px">${s.x ? "Exists today" : s.p ? `Proposed · phase ${s.p}: ${PHASES[s.p]}` : "Proposed"}</div>${
+    s.dir ? "" : `<div class="row"><b>Code</b><span>${code ? code.split("\n")[0].slice(0, 34) + "…" : s.c ? "a sketch" : "+ code"}</span></div>${code ? `<pre>${esc(code)}</pre>` : ""}`}`;
+}
+function asText(from) {
+  const rows = from === undefined ? T : T.filter((r) => r.i === from || (r.i > from && !T.slice(from + 1, r.i + 1).some((x) => x.d <= T[from].d)));
+  const base = rows[0].d, out = from === undefined ? ["app-fe-hc/"] : [];
+  rows.forEach((r, n) => { const d = r.d - base + (from === undefined ? 0 : -0); let pre = "";
+    for (let k = 0; k < d; k++) { const more = rows.slice(n + 1).find((x) => x.d - base <= k); pre += more && more.d - base === k ? "│   " : "    "; }
+    const nxt = rows.slice(n + 1).find((x) => x.d <= r.d);
+    out.push(`${pre}${nxt && nxt.d === r.d ? "├── " : "└── "}${(r.name + " ").padEnd(Math.max(1, 28 - d * 4))}${r.x ? "(exists) " : ""}${r.sum}`.trimEnd()); });
+  return out.join("\n");
+}
+let menuAt = null;
+document.addEventListener("click", (e) => {
+  $("#menu").style.display = "none";
+  const t = e.target.closest("[data-root],[data-i],[data-ph],[data-step],[data-copy],#wide,#phbtn,#play");
+  if (!t) return;
+  if (t.dataset.root !== undefined) rootShut = !rootShut;
+  else if (t.id === "wide") wide = !wide;
+  else if (t.id === "phbtn") phOpen = !phOpen;
+  else if (t.id === "play") { playing = !playing; step = 0; if (playing) sel = row(TRACE[0][0]).i; }
+  else if (t.dataset.ph !== undefined) phase = +t.dataset.ph;
+  else if (t.dataset.step) { step = Math.max(0, Math.min(TRACE.length - 1, step + +t.dataset.step)); sel = row(TRACE[step][0]).i; }
+  else if (t.dataset.copy !== undefined) { const txt = asText(t.dataset.copy === "here" ? menuAt : undefined); navigator.clipboard?.writeText(txt).catch(() => {});
+    const o = $("#toast"); o.textContent = `Copied ${txt.split("\n").length} lines as text`; o.style.display = "block"; setTimeout(() => (o.style.display = "none"), 1600); return; }
+  else if (t.dataset.i) { const r = T[+t.dataset.i]; if (r.dir && sel === r.i) closed.has(r.i) ? closed.delete(r.i) : closed.add(r.i); sel = r.i; }
+  draw();
+});
+$("#tree").addEventListener("contextmenu", (e) => { const r = e.target.closest("[data-i]"); if (!r) return; e.preventDefault(); menuAt = +r.dataset.i;
+  const m = $("#menu"); m.style.display = "block"; m.style.left = e.clientX + "px"; m.style.top = e.clientY + "px"; });
+$("#tree").addEventListener("mousemove", (e) => { const r = e.target.closest("[data-i]"), p = $("#peek");
+  if (!r || wide || !T[+r.dataset.i].sum) return void (p.style.display = "none");
+  p.textContent = T[+r.dataset.i].sum; p.style.display = "block"; p.style.left = "240px"; p.style.top = r.getBoundingClientRect().top - 4 + "px"; });
+$("#tree").addEventListener("mouseleave", () => ($("#peek").style.display = "none"));
+
+// ---- Sketches: throwaway diagrams and plans, kept apart from the design ----
+const SK = [
+  { t: "Contact step: how it could work", by: "Claude", age: "12 min ago", fork: "",
+    vers: [
+      { note: "First pass: one check, code sent by the API itself.", boxes: [["api.ts", 300, 120, 1], ["act.ts", 300, 260, 1], ["contact/check.ts", 560, 260, 0], ["mailer.ts", 560, 120, 0]] },
+      { note: "Split the slice out; sending goes behind a port.", boxes: [["api.ts", 300, 120, 1], ["act.ts", 300, 260, 1], ["contact/check.ts", 560, 260, 0], ["contact/slice.ts", 800, 260, 0], ["ports/contact.ts", 560, 120, 0]] },
+      { note: "Added the fake adapter so it runs with nothing real sent.", boxes: [["api.ts", 300, 120, 1], ["act.ts", 300, 260, 1], ["contact/check.ts", 560, 260, 0], ["contact/slice.ts", 800, 260, 0], ["ports/contact.ts", 560, 120, 0], ["fake/contact.ts", 800, 120, 0]] },
+    ],
+    plan: { goal: "Prove an email with a code, with no vendor chosen yet.", in: ["send code, verify code, resend", "fake adapter for dev"], out: ["SMS", "a real mail vendor"],
+      phases: ["Port and slice", "Check and its actions", "Fake adapter", "Screen"],
+      decide: [["Codes expire after", ["5 min", "10 min", "30 min"]], ["Wrong tries before lockout", ["3", "5"]]] } },
+  { t: "Sessions in Valkey vs Postgres", by: "Claude", age: "yesterday", fork: "",
+    vers: [{ note: "Both options side by side.", boxes: [["act.ts", 300, 190, 1], ["valkey/sessions.ts", 560, 120, 1], ["postgres/sessions.ts", 560, 270, 0]] }],
+    plan: { goal: "Pick where a session lives.", in: ["load, commit with a version check"], out: ["migrating old sessions"], phases: ["Port", "One adapter"], decide: [["Store", ["Valkey", "Postgres"]]] } },
+  { t: "Whiteboard: desktop drawer", by: "you", age: "3 days ago", fork: "", vers: [{ note: "Rough layout idea.", boxes: [["web.ts", 300, 150, 1], ["DesktopDrawer", 560, 150, 0]] }],
+    plan: { goal: "Where the phone flow sits on a desktop page.", in: ["drawer layout"], out: [], phases: ["Layout"], decide: [] } },
+];
+let sk = null, ver = 0; const picked = {};
+const say = (m) => { const o = $("#toast"); o.textContent = m; o.style.display = "block"; setTimeout(() => (o.style.display = "none"), 2200); };
+const base = draw;
+draw = function () {
+  base();
+  $("#sk").innerHTML = `<div class="skh"><span>Sketches</span><span class="n">${SK.length}</span><span style="flex:1"></span><span class="chip" data-sknew>+ new</span></div>` +
+    SK.map((s, i) => `<div class="r skr${i === sk ? " sel" : ""}" data-sk="${i}"><span class="pen">✎</span><span class="nm">${esc(s.t)}</span><span class="end">${s.fork ? `<span class="tag ex">in ${s.fork}</span>` : ""}${s.vers.length > 1 ? `<span class="tag ph">v${s.vers.length}</span>` : ""}</span><span class="sum">${s.by} · ${s.age} · ${s.vers.at(-1).boxes.filter((b) => !b[3]).length} proposed boxes</span></div>`).join("");
+  $("#skbar").style.display = sk === null ? "none" : "flex";
+  if (sk === null) return;
+  const s = SK[sk], v = s.vers[ver], off = wide ? 400 : 0;
+  $("#skbar").style.left = (wide ? 650 : 252) + "px";
+  $("#skbar").innerHTML = `<span class="pen">✎</span><b>${esc(s.t)}</b><span class="t">a sketch · not in the design · ${s.by}</span>` +
+    s.vers.map((_, n) => `<span class="chip${n === ver ? " on" : ""}" data-ver="${n}">v${n + 1}</span>`).join("") +
+    `<span style="flex:1"></span><button data-skact="fork">${s.fork ? "Update the fork" : "Put into a fork"}</button><button data-skact="del">Delete</button>`;
+  $("#play").style.display = "none"; $("#story").classList.remove("on");
+  $("#cv").innerHTML = `<div class="sknote" style="left:${300 + off}px">v${ver + 1}: ${esc(v.note)}</div>` + v.boxes.map(([k, x, y, real]) =>
+    `<div class="gbox${real ? "" : " draft"}" style="left:${x + off}px;top:${y + 40}px"><span class="mono">${esc(k)}</span><small>${real ? "in the design" : "sketched"}</small></div>`).join("");
+  const p = s.plan;
+  $("#card").innerHTML = `<div class="p">The plan, on the sketch</div><div class="nm" style="font-size:14px;margin-top:2px">${esc(p.goal)}</div>
+    <div class="pl"><b>In</b> ${p.in.map(esc).join(" · ") || "—"}</div><div class="pl"><b>Out</b> ${p.out.map(esc).join(" · ") || "—"}</div>
+    <div class="pl"><b>Phases</b> ${p.phases.map((x, n) => `${n + 1}. ${esc(x)}`).join("  ")}</div>
+    ${p.decide.length ? `<div class="p" style="margin-top:10px">Decisions for you</div>` : ""}${p.decide.map(([q, opts], n) => `<div class="pl">${esc(q)} ${opts.map((o) => `<span class="chip${picked[sk + ":" + n] === o ? " on" : ""}" data-opt="${n}" data-o="${esc(o)}">${esc(o)}</span>`).join(" ")}</div>`).join("")}
+    <div class="p" style="margin-top:10px">Ask the agent to change it and it writes a new version here; the old ones stay.</div>`;
+};
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-sk],[data-ver],[data-skact],[data-opt],[data-sknew],#tree [data-i],[data-root]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.sk !== undefined) { sk = +d.sk; ver = SK[sk].vers.length - 1; }
+  else if (d.ver !== undefined) ver = +d.ver;
+  else if (d.opt !== undefined) picked[sk + ":" + d.opt] = d.o;
+  else if (d.sknew !== undefined) return say("An empty sketch: draw on it, or ask an agent to");
+  else if (d.skact === "fork") { const s = SK[sk], n = s.vers[ver].boxes.filter((b) => !b[3]).length; say(s.fork ? `Fork ${s.fork} updated from v${ver + 1}` : `${n} boxes and the plan put into fork plan-contact · the sketch stays, to tweak again`); s.fork = "plan-contact"; }
+  else if (d.skact === "del") { SK.splice(sk, 1); sk = null; say("Sketch deleted. Nothing in the design changed"); }
+  else { sk = null; $("#play").style.display = ""; }
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

@@ -2,7 +2,16 @@
 // it, a page lists and forks (and never deletes or discards).
 import { ToolError, fail, ok, type Designs, type Out } from "./host.ts";
 
-export const DESIGN_ACTIONS = ["list", "create", "fork", "propose", "delete", "discard"] as const;
+export const DESIGN_ACTIONS = [
+  "list",
+  "create",
+  "fork",
+  "plan",
+  "keep",
+  "propose",
+  "delete",
+  "discard",
+] as const;
 
 export interface DesignArgs {
   action?: (typeof DESIGN_ACTIONS)[number];
@@ -12,6 +21,8 @@ export interface DesignArgs {
   key?: string;
   from?: "empty" | "example" | "code";
   confirm?: boolean;
+  /** A fork's plan: what it's for, what's in and out, the steps, what's still open. */
+  plan?: string;
 }
 
 export async function design(
@@ -33,7 +44,7 @@ export async function design(
         `${d.key}  ${d.name} · ${d.objects} boxes · ${d.views} views${d.git ? " · follows git" : d.private ? " · private" : ""}${d.present ? ` · ${d.present} here now` : ""} · ${d.url}`,
         ...(d.forks ?? []).map(
           (f) =>
-            `  ${f.key}  fork by ${f.by}${f.pending ? " · unsaved edits" : ""}${f.behind ? ` · ${f.behind} behind main` : ""}${f.proposed ? " · proposed" : ""} · ${f.url}`,
+            `  ${f.key}  ${f.scratch ? "scratch fork" : "fork"} by ${f.by}${f.plan ? ` · "${f.plan.split("\n")[0]!.slice(0, 80)}"` : ""}${f.pending ? " · unsaved edits" : ""}${f.behind ? ` · ${f.behind} behind main` : ""}${f.proposed ? " · proposed" : ""} · ${f.url}`,
         ),
       ]);
       return ok(
@@ -61,18 +72,28 @@ export async function design(
     }
     case "fork": {
       if (!designs.fork) return missing();
-      const f = await designs.fork(a.design, a.name);
+      const f = await designs.fork(a.design, a.name, a.plan);
       const stack = f.stackedOn
         ? `\nStacked on ${f.stackedOn}: it starts with that fork's changes, and its diff (read {diff: true}) and pull request show only what you add on top.`
         : "";
+      const scratch = f.scratch
+        ? `\nIt's a scratch fork: a try at one idea. Rework it as often as they push back (change boxes in place: removing one takes its comments with it), and keep its plan current with design {action: "plan", plan}. A different idea gets its own fork; one that's dropped: design {action: "discard"}.`
+        : "";
       return ok(
-        `Started ${f.key}: ${f.url}${stack}\nPass design: "${f.key}" to write on it; ${
+        `Started ${f.key}: ${f.url}${stack}${scratch}\nPass design: "${f.key}" to write on it; ${
           designs.propose
             ? `design {action: "propose", design: "${f.key}"} when it's ready.`
             : "when it's ready, the person merges it into main from the Branches panel (open that link to see it)."
         }`,
         { key: f.key },
       );
+    }
+    case "plan":
+    case "keep": {
+      if (!designs.describe) return missing();
+      if (action === "plan" && a.plan === undefined)
+        throw new ToolError("plan: the fork's plan in a few lines (it replaces the one there)");
+      return ok(await designs.describe(a.design, { plan: a.plan, keep: action === "keep" }));
     }
     case "propose":
       if (!designs.propose) return missing();
@@ -86,7 +107,7 @@ export async function design(
       return ok(await designs.discard(a.design));
     default:
       throw new ToolError(
-        `no action "${String(action)}"; actions: list, create, fork, propose, delete, discard`,
+        `no action "${String(action)}"; actions: list, create, fork, plan, keep, propose, delete, discard`,
       );
   }
 }

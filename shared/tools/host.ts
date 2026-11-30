@@ -81,6 +81,8 @@ interface DesignInfo {
     pending?: boolean;
     behind?: number;
     proposed?: boolean;
+    scratch?: boolean;
+    plan?: string | null;
     url: string;
   }[];
 }
@@ -103,7 +105,10 @@ export interface Designs {
   fork?(
     design: string | undefined,
     name?: string,
-  ): Promise<{ key: string; url: string; stackedOn?: string }>;
+    plan?: string,
+  ): Promise<{ key: string; url: string; stackedOn?: string; scratch?: boolean }>;
+  /** A fork's plan (replaces it), and keeping a scratch fork. Answers with how the fork stands. */
+  describe?(design: string | undefined, set: { plan?: string; keep?: boolean }): Promise<string>;
   propose?(design: string | undefined): Promise<string>;
   discard?(design: string | undefined): Promise<string>;
 }

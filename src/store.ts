@@ -537,6 +537,10 @@ export class Store {
     merge: () => this.gitApi().merge(this.design),
     propose: () => this.gitApi().propose(this.design),
     discard: () => this.gitApi().discard(this.design),
+    describe: async (set: { plan?: string; keep?: boolean }) => {
+      await this.gitApi().describe?.(this.design, set);
+      await this.refreshGit();
+    },
   };
 
   async undo(): Promise<void> {

@@ -275,6 +275,7 @@ export function contextText(
   if (home && home.id !== o.id) out.push(`file: ${home.path}`);
   // What a planner checks a worker's function by (only types that used it showed it).
   if (o.signature) out.push(`signature: ${o.signature}`);
+  if (o.code) out.push(`code:\n${o.code.replace(/^/gm, "  ")}`);
   if (o.package)
     out.push(
       `package: ${o.package.ecosystem} ${o.package.name}${o.package.version ? ` ${o.package.version}` : ""}`,

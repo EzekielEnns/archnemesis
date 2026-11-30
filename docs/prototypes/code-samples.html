@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Archnemesis · code samples on boxes</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: rgba(22, 25, 32, 0.98); --field: #1b1f27; --field2: #222733;
+    --line: #262c36; --line-strong: #353d4a; --text: #e6e9ef; --muted: #8b93a3; --faint: #5d6576; --accent: #4f8cff;
+    --code: #f59e0b; --fn: #2dd4bf; --store: #fbbf24; --sys: #60a5fa; --hit: rgba(79,140,255,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  button { font: inherit; color: inherit; }
+  .mono, pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: #0c0e12; flex-wrap: wrap; }
+  .top b { color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+  .top button { border: 1px solid var(--line); background: var(--field); border-radius: 8px; padding: 5px 11px; cursor: pointer; color: var(--muted); }
+  .top button.on { color: var(--text); border-color: var(--accent); background: rgba(79,140,255,.12); }
+  .page { display: none; padding: 22px 24px 60px; }
+  .page.on { display: block; }
+  .intro { max-width: 880px; color: var(--muted); margin: 0 0 18px; }
+  .intro b { color: var(--text); font-weight: 600; }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; max-width: 880px; margin: 18px 0 0; color: var(--muted); font-size: 12.5px; }
+  .pc h4 { margin: 0 0 4px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+  .pc ul { margin: 0; padding-left: 16px; }
+  .stage { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+
+  /* canvas */
+  .cv { position: relative; width: 640px; height: 400px; border: 1px solid var(--line); border-radius: 14px; background:
+    radial-gradient(circle, #1a1e27 1px, transparent 1px) 0 0 / 22px 22px, #0c0e12; overflow: hidden; flex: none; }
+  .cv svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cv path { fill: none; stroke: #4a5364; stroke-width: 1.5; }
+  .cv path.on { stroke: var(--accent); stroke-width: 2.2; }
+  .box { position: absolute; width: 150px; padding: 9px 11px; border-radius: 11px; background: #1b1f27; border: 1px solid var(--line-strong); cursor: pointer; }
+  .box .n { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .box .k { font-size: 11px; color: var(--muted); }
+  .box.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,140,255,.18); }
+  .box.dim { filter: brightness(.55); }
+  .box .badge { position: absolute; top: -8px; right: -8px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #2a2110; color: var(--code); border: 1px solid #5a4313; }
+
+  /* code block */
+  .blk { background: #0b0d11; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .blk .f { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+  .blk .f .sk { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 5px; background: #2a2110; color: var(--code); }
+  .blk pre { margin: 0; padding: 10px 12px; font-size: 12px; line-height: 1.6; overflow: auto; white-space: pre; }
+  .ln { display: block; padding: 0 6px; margin: 0 -6px; border-radius: 4px; }
+  .ln.hit { background: var(--hit); box-shadow: inset 2px 0 0 var(--accent); }
+  .ln.off { opacity: .4; }
+  .call { color: var(--fn); cursor: pointer; border-bottom: 1px dotted rgba(45,212,191,.5); }
+  .call:hover { background: rgba(45,212,191,.14); }
+  .cm { color: var(--faint); }
+  .why { padding: 8px 12px; border-top: 1px solid var(--line); color: #cfd5df; font-size: 12.5px; }
+
+  /* card */
+  .card { width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.35); flex: none; }
+  .hd { display: flex; align-items: center; gap: 11px; padding: 14px 16px 4px; }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--field2); font-weight: 700; color: var(--fn); }
+  .hd .nm { font-size: 16px; font-weight: 650; }
+  .hd .kind { font-size: 11.5px; color: var(--muted); }
+  .sum { padding: 6px 16px 0; color: #cfd5df; font-size: 13.5px; }
+  .rows { margin: 12px 10px 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row:hover { background: rgba(255,255,255,.04); }
+  .row .n { margin-left: auto; color: var(--muted); }
+  .row .peek { color: var(--faint); font-size: 12px; }
+  .crumb { display: flex; gap: 6px; align-items: center; padding: 12px 16px 8px; color: var(--muted); font-size: 12.5px; }
+  .crumb a { color: var(--accent); cursor: pointer; }
+  .pad { padding: 0 10px 12px; }
+
+  /* player and rail */
+  .steps { width: 400px; flex: none; }
+  .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .bar button { border: 1px solid var(--line-strong); background: var(--field2); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .bar .t { color: var(--muted); font-size: 12.5px; }
+  .bar .nm { font-weight: 600; }
+  .st { display: flex; gap: 10px; padding: 7px 10px; border-radius: 9px; cursor: pointer; color: var(--muted); }
+  .st:hover { background: rgba(255,255,255,.04); }
+  .st.on { background: var(--hit); color: var(--text); }
+  .st .i { width: 18px; text-align: right; color: var(--faint); flex: none; }
+  .rail { width: 440px; flex: none; max-height: 560px; overflow: auto; padding-right: 6px; }
+  .rail .seg { margin-bottom: 12px; opacity: .55; transition: opacity .15s; }
+  .rail .seg.on { opacity: 1; }
+  .rail .seg .who { display: flex; gap: 8px; align-items: center; margin: 0 0 5px 2px; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .rail .seg .who b { color: var(--text); }
+  .rail .seg.on .blk { border-color: var(--accent); }
+  .seg2 { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 9px; overflow: hidden; }
+  .seg2 button { border: 0; border-radius: 0; background: var(--field); color: var(--muted); padding: 5px 14px; cursor: pointer; }
+  .seg2 button.on { background: rgba(79,140,255,.18); color: var(--text); }
+  #cv-e .box, #cv-e .cb { transition: left .25s, top .25s; }
+  .cb { position: absolute; }
+  .cb.on .blk { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,140,255,.18); }
+  .cb .blk pre { font-size: 10.5px; padding: 8px 10px; line-height: 1.5; }
+  .cb .f b { color: var(--text); }
+  .inbox { position: absolute; left: 236px; top: 24px; width: 380px; z-index: 2; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .inbox .f b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Code samples</b>
+  <button data-p="a" class="on">A · Code row in the card</button>
+  <button data-p="b">B · Flow steps carry code</button>
+  <button data-p="c">C · Code opens in the box</button>
+  <button data-p="d">D · Trace rail</button>
+  <button data-p="e">E · Code view mode</button>
+</div>
+
+<div class="page on" id="p-a">
+  <p class="intro"><b>A box holds its sketch.</b> A function or file box gets a "Code" row in its card, next to connections and notes. Opening it slides the code in. A call in the code is a link to the box it calls. Click the Code row, then click <span class="mono">portsFor</span>.</p>
+  <div class="stage"><div class="cv" id="cv-a"></div><div class="card" id="card-a"></div></div>
+  <div class="pc"><div><h4>Good</h4><ul><li>Smallest change: one field on a box, one row in the card.</li><li>The code lives once, with the thing it belongs to.</li></ul></div><div><h4>Weak</h4><ul><li>You read one box at a time; no order across boxes.</li><li>The card "never scrolls", so long code needs its own rule.</li></ul></div></div>
+</div>
+
+<div class="page" id="p-b">
+  <p class="intro"><b>A flow step carries the lines that run.</b> Playing a flow lights the line and both boxes as it does today, and shows that step's code under the step. This is what the agent already fakes by typing calls into step text. Use Next, or click a step.</p>
+  <div class="stage"><div class="cv" id="cv-b"></div><div class="steps" id="steps-b"></div></div>
+  <div class="pc"><div><h4>Good</h4><ul><li>Reads in the order it runs: this is the trace.</li><li>One extra field on a step; cheap for an agent to write.</li></ul></div><div><h4>Weak</h4><ul><li>The same code can be typed into several flows and drift apart.</li><li>Outside a flow, a box shows no code.</li></ul></div></div>
+</div>
+
+<div class="page" id="p-c">
+  <p class="intro"><b>The code opens on the canvas.</b> Double-click a function and its box grows into a code panel, the way a panel opens inside a box today. Each call lights the box it goes to; clicking the call opens that box's code in turn. Click the calls.</p>
+  <div class="stage"><div class="cv" id="cv-c" style="width:640px;height:440px"></div></div>
+  <div class="pc"><div><h4>Good</h4><ul><li>Code and diagram are one picture; nothing to the side.</li><li>Following a call is one click, like a debugger's step-into.</li></ul></div><div><h4>Weak</h4><ul><li>Covers the diagram while open; fights "about 12 boxes a view".</li><li>The most to build (sizing, lines to a line of code, layout).</li></ul></div></div>
+</div>
+
+<div class="page" id="p-d">
+  <p class="intro"><b>A trace rail beside the canvas.</b> The box holds its sketch once (as in A). A flow step points at lines of it (not a copy). Playing the flow stacks the code in run order in a side rail, like the sketch the agent wrote in chat, with the running lines marked and the box lit. Use Next, or click a block.</p>
+  <div class="stage"><div class="cv" id="cv-d" style="height:560px"></div><div><div class="bar" id="bar-d"></div><div class="rail" id="rail-d"></div></div></div>
+  <div class="pc"><div><h4>Good</h4><ul><li>One copy of the code; flows are routes through it.</li><li>You see the whole path at once and where you are in it.</li></ul></div><div><h4>Weak</h4><ul><li>Two pieces to build (A's field plus line ranges on steps).</li><li>The agent has to keep line ranges right when it edits a sketch.</li></ul></div></div>
+</div>
+
+<div class="page" id="p-e">
+  <p class="intro"><b>A view mode: boxes become their code.</b> One switch on the view. Every box that has code turns into its code block, in place, and the lines stay connected; boxes with no code stay as cards. Switch back and it's the diagram again. Flip the switch, then click a call to see where it goes.</p>
+  <div class="bar" style="max-width:1100px"><span class="seg2" id="mode-e"><button data-m="0">Diagram</button><button data-m="1">Code</button></span><span class="t">The same view, two ways to read it.</span></div>
+  <div class="cv" id="cv-e" style="width:1100px;height:660px"></div>
+  <div class="pc"><div><h4>Good</h4><ul><li>No panel and no card: the diagram itself is the code sketch.</li><li>Layout carries over, so you keep your bearings between the two.</li><li>Fits a flow too: playing one would mark the running lines in place.</li></ul></div><div><h4>Weak</h4><ul><li>Code blocks are bigger than cards, so the view has to spread out (or zoom).</li><li>Works for about 6 to 8 code boxes a view; long files need a cut ("show more").</li></ul></div></div>
+</div>
+
+<script>
+// Sample content: the "Submit the face step" flow from the HumanCheck code sketch.
+const BOXES = {
+  api:    { n: "api.ts", k: "module · future", x: 20,  y: 30 },
+  submit: { n: "createSubmitStep()", k: "function · future", x: 20, y: 170 },
+  wire:   { n: "portsFor()", k: "function · future", x: 245, y: 60 },
+  face:   { n: "face.ts", k: "module · future", x: 245, y: 170 },
+  pg:     { n: "postgres/sessions.ts", k: "module · future", x: 245, y: 290 },
+  plan:   { n: "next()", k: "function · future", x: 20, y: 310 },
+  aws:    { n: "aws/server.ts", k: "module · future", x: 465, y: 170 },
+};
+const EDGES = [["api","submit"],["submit","wire"],["submit","face"],["submit","pg"],["submit","plan"],["face","aws"]];
+const CODE = {
+  api: { file: "apps/humancheck/src/api.ts", lines: [
+    `app.post("/sessions/:id/steps", (req) =>`,
+    `  {{submit:submitStep}}(req.params.id, req.body));` ] },
+  submit: { file: "packages/core/src/submit-step.ts", lines: [
+    `export const createSubmitStep = ({ built, checks }: Deps): SubmitStep =>`,
+    `  async (sessionId, input) => {`,
+    `    const session = await built.pg.sessions.{{pg:load}}(sessionId);`,
+    `    const ports = {{wire:portsFor}}(session.plan, built);`,
+    `    const check = checks[session.position.check];`,
+    `    const { facts, events } = await check.{{face:run}}({ ports, facts: session.facts, input });`,
+    `    await ports.sessions.{{pg:commit}}(session, facts, events);`,
+    `    return {{plan:next}}(session.plan, { ...session.facts, ...facts });`,
+    `  };` ] },
+  wire: { file: "packages/core/src/wire.ts", lines: [
+    `export const portsFor = (plan: Plan, built: Built): Ports => ({`,
+    `  liveness: built[plan.ports.liveness].liveness,   <cm>// "aws" today</cm>`,
+    `  sessions: built.pg.sessions,                     <cm>// always pg</cm>`,
+    `  faces:    built.pg.faces,`,
+    `});` ] },
+  face: { file: "packages/checks/src/face.ts", lines: [
+    `run: async ({ ports, input }) => {`,
+    `  const f = await ports.liveness.{{aws:result}}(input.vendorSession);`,
+    `  return { facts: { liveness: f }, events: [{ type: "face.scanned", live: f.live }] };`,
+    `},` ] },
+  aws: { file: "packages/adapters/src/aws/server.ts", lines: [
+    `result: async (vendorSession) =>`,
+    `  toFinding(await client.send(new GetFaceLivenessSessionResultsCommand({ SessionId: vendorSession }))),` ] },
+  pg: { file: "packages/adapters/src/postgres/sessions.ts", lines: [
+    `load: (id) => db.session.findUniqueOrThrow({ where: { id } }),`,
+    `commit: (s, facts, events) => db.$transaction([`,
+    `  db.session.update({ where: { id: s.id, version: s.version }, data: { facts, version: s.version + 1 } }),`,
+    `  db.outbox.createMany({ data: events.map(toRow) }),`,
+    `]),` ] },
+  plan: { file: "packages/core/src/plan.ts", lines: [
+    `export const next = (plan: Plan, facts: Facts): Position =>`,
+    `  plan.steps.find((s) => s.needs.some((f) => !(f in facts))) ?? DONE;` ] },
+};
+// Each step: the line from → to, where its code is (box, lines), and what it says.
+const STEPS = [
+  { from: "api", to: "submit", at: ["api", [0, 1]], text: "The route hands the step to submitStep." },
+  { from: "submit", to: "pg", at: ["submit", [2]], text: "Load the session: its facts, position and pinned plan." },
+  { from: "submit", to: "wire", at: ["submit", [3]], text: "Pick this session's ports. A lookup; nothing is built." },
+  { from: "submit", to: "face", at: ["submit", [4, 5]], text: "Run the check for the current position." },
+  { from: "face", to: "aws", at: ["face", [1]], text: "The check asks the liveness port. It never names AWS." },
+  { from: "submit", to: "pg", at: ["submit", [6]], text: "Commit facts and events together, with a version check." },
+  { from: "submit", to: "plan", at: ["submit", [7]], text: "Ask the plan for the next step whose facts are missing." },
+];
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/<(?!\/?cm>)/g, "&lt;");
+const line = (s) => esc(s).replace(/\{\{(\w+):(\w+)\}\}/g, '<span class="call" data-go="$1">$2</span>').replace(/<cm>/g, '<span class="cm">').replace(/<\/cm>/g, "</span>");
+function block(id, hit, only) {
+  const c = CODE[id];
+  const rows = c.lines.map((l, i) => ({ l, i })).filter((r) => !only || only.includes(r.i));
+  return `<div class="blk"><div class="f"><span class="mono">${c.file}</span><span class="sk">sketch</span></div><pre>${rows
+    .map((r) => `<span class="ln${hit ? (hit.includes(r.i) ? " hit" : " off") : ""}">${line(r.l)}</span>`).join("")}</pre></div>`;
+}
+function canvas(el, o = {}) {
+  const mid = (b) => [BOXES[b].x + 75, BOXES[b].y + 24];
+  const paths = EDGES.map(([a, b]) => { const [x1, y1] = mid(a), [x2, y2] = mid(b);
+    const on = o.edge && ((o.edge[0] === a && o.edge[1] === b) || (o.edge[0] === b && o.edge[1] === a));
+    return `<path class="${on ? "on" : ""}" d="M${x1},${y1} L${(x1 + x2) / 2},${y1} L${(x1 + x2) / 2},${y2} L${x2},${y2}"/>`; }).join("");
+  el.innerHTML = `<svg>${paths}</svg>` + Object.entries(BOXES).map(([id, b]) =>
+    `<div class="box${o.on?.includes(id) ? " on" : o.on ? " dim" : ""}" data-box="${id}" style="left:${b.x}px;top:${b.y}px"><div class="n mono">${b.n}</div><div class="k">${b.k}</div>${o.badge ? '<span class="badge">code</span>' : ""}</div>`).join("") + (o.extra ?? "");
+}
+const $ = (s) => document.querySelector(s);
+
+// A: the card
+let aBox = "submit", aOpen = false;
+function drawA() {
+  canvas($("#cv-a"), { on: [aBox], badge: true });
+  const b = BOXES[aBox], c = CODE[aBox];
+  $("#card-a").innerHTML = aOpen
+    ? `<div class="crumb"><a data-back>${b.n}</a> › Code</div><div class="pad">${block(aBox)}</div>`
+    : `<div class="hd"><div class="ico mono">ƒ</div><div><div class="nm mono">${b.n}</div><div class="kind">${b.k}</div></div></div>
+       <div class="sum">${aBox === "submit" ? "A factory: called once at boot, returns the function the route calls." : "Part of the request path."}</div>
+       <div class="rows"><div class="row"><span>Connections</span><span class="n">${EDGES.filter((e) => e.includes(aBox)).length}</span></div>
+       <div class="row" data-code><span>Code</span><span class="peek mono">${c.file.split("/").pop()}</span><span class="n">${c.lines.length} lines ›</span></div>
+       <div class="row"><span>Notes</span><span class="n">0</span></div></div>`;
+}
+$("#p-a").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]")?.dataset.go, box = e.target.closest("[data-box]")?.dataset.box;
+  if (go) { aBox = go; aOpen = true; } else if (box) { aBox = box; aOpen = false; }
+  else if (e.target.closest("[data-code]")) aOpen = true; else if (e.target.closest("[data-back]")) aOpen = false; else return;
+  drawA();
+});
+
+// B: steps carry code
+let bAt = 0;
+function drawB() {
+  const s = STEPS[bAt];
+  canvas($("#cv-b"), { on: [s.from, s.to], edge: [s.from, s.to] });
+  $("#steps-b").innerHTML = `<div class="bar"><span class="nm">Submit the face step</span><span class="t">${bAt + 1} of ${STEPS.length}</span><span style="flex:1"></span><button data-d="-1">‹ Back</button><button data-d="1">Next ›</button></div>` +
+    STEPS.map((x, i) => `<div class="st${i === bAt ? " on" : ""}" data-i="${i}"><span class="i">${i + 1}</span><div style="flex:1;min-width:0"><div>${x.text}</div>${
+      i === bAt ? `<div style="margin-top:7px">${block(x.at[0], null, x.at[1])}</div>` : ""}</div></div>`).join("");
+}
+$("#steps-b").addEventListener("click", (e) => {
+  const d = e.target.closest("[data-d]")?.dataset.d, i = e.target.closest("[data-i]")?.dataset.i;
+  if (d) bAt = Math.max(0, Math.min(STEPS.length - 1, bAt + +d)); else if (i !== undefined) bAt = +i; else return;
+  drawB();
+});
+
+// C: code opens in the box
+let cBox = "submit", cHit = null;
+function drawC() {
+  const c = CODE[cBox];
+  canvas($("#cv-c"), { on: [cBox, ...(cHit ? [cHit] : [])], edge: cHit ? [cBox, cHit] : null,
+    extra: `<div class="blk inbox"><div class="f"><b class="mono">${BOXES[cBox].n}</b><span class="mono">${c.file.split("/").slice(-2).join("/")}</span><span class="sk">sketch</span></div><pre>${c.lines.map((l) => `<span class="ln">${line(l)}</span>`).join("")}</pre>${
+      cHit ? `<div class="why">Calls <b class="mono">${BOXES[cHit].n}</b>. Click it again to step in.</div>` : ""}</div>` });
+}
+$("#cv-c").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]")?.dataset.go, box = e.target.closest("[data-box]")?.dataset.box;
+  if (go) { if (cHit === go) { cBox = go; cHit = null; } else cHit = go; } else if (box) { cBox = box; cHit = null; } else return;
+  drawC();
+});
+
+// D: trace rail
+let dAt = 0;
+function drawD() {
+  const s = STEPS[dAt];
+  canvas($("#cv-d"), { on: [s.from, s.to], edge: [s.from, s.to] });
+  $("#bar-d").innerHTML = `<span class="nm">Submit the face step</span><span class="t">${dAt + 1} of ${STEPS.length}</span><span style="flex:1"></span><button data-d="-1">‹ Back</button><button data-d="1">Next ›</button>`;
+  // The boxes the flow goes through, in the order it first reaches their code.
+  const order = [...new Set(STEPS.map((x) => x.at[0]))];
+  $("#rail-d").innerHTML = order.map((id) => `<div class="seg${id === s.at[0] ? " on" : ""}" data-seg="${id}"><div class="who"><b class="mono">${BOXES[id].n}</b><span>${id === s.at[0] ? s.text : ""}</span></div>${
+    block(id, id === s.at[0] ? s.at[1] : [])}</div>`).join("");
+  $("#rail-d .seg.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("#p-d").addEventListener("click", (e) => {
+  const d = e.target.closest("[data-d]")?.dataset.d, seg = e.target.closest("[data-seg]")?.dataset.seg;
+  if (d) dAt = Math.max(0, Math.min(STEPS.length - 1, dAt + +d));
+  else if (seg) { const i = STEPS.findIndex((x) => x.at[0] === seg); if (i >= 0) dAt = i; } else return;
+  drawD();
+});
+
+// E: a view mode that turns boxes into their code
+const CODE_AT = { api: [20, 20, 330], submit: [20, 150, 520], wire: [600, 20, 430], face: [600, 190, 480], aws: [600, 330, 480], pg: [600, 440, 480], plan: [20, 400, 470] };
+const CARD_AT = { api: [60, 60], submit: [60, 280], wire: [420, 120], face: [420, 280], pg: [420, 460], plan: [60, 500], aws: [800, 280] };
+let eMode = 0, eFrom = null, eTo = null;
+function drawE() {
+  const el = $("#cv-e");
+  document.querySelectorAll("#mode-e button").forEach((b) => b.classList.toggle("on", +b.dataset.m === eMode));
+  const at = (id) => (eMode ? CODE_AT[id] : CARD_AT[id]);
+  const size = (id) => (eMode ? [CODE_AT[id][2], 30 + CODE[id].lines.length * 16 + 16] : [150, 48]);
+  const mid = (id) => [at(id)[0] + size(id)[0] / 2, at(id)[1] + size(id)[1] / 2];
+  const paths = EDGES.map(([a, b]) => { const [x1, y1] = mid(a), [x2, y2] = mid(b);
+    const on = (eFrom === a && eTo === b) || (eFrom === b && eTo === a);
+    return `<path class="${on ? "on" : ""}" d="M${x1},${y1} L${(x1 + x2) / 2},${y1} L${(x1 + x2) / 2},${y2} L${x2},${y2}"/>`; }).join("");
+  el.innerHTML = `<svg>${paths}</svg>` + Object.keys(BOXES).map((id) => {
+    const [x, y] = at(id), lit = id === eFrom || id === eTo;
+    if (!eMode) return `<div class="box${lit ? " on" : ""}" data-box="${id}" style="left:${x}px;top:${y}px"><div class="n mono">${BOXES[id].n}</div><div class="k">${BOXES[id].k}</div><span class="badge">code</span></div>`;
+    const c = CODE[id];
+    return `<div class="cb${lit ? " on" : ""}" data-cb="${id}" style="left:${x}px;top:${y}px;width:${CODE_AT[id][2]}px"><div class="blk"><div class="f"><b class="mono">${BOXES[id].n}</b><span class="mono">${c.file.split("/").slice(-2).join("/")}</span></div><pre>${c.lines.map((l) => `<span class="ln">${line(l)}</span>`).join("")}</pre></div></div>`;
+  }).join("");
+}
+$("#p-e").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-m]")?.dataset.m, go = e.target.closest("[data-go]")?.dataset.go;
+  if (m !== undefined) { eMode = +m; eFrom = eTo = null; }
+  else if (go) { eFrom = e.target.closest("[data-cb]").dataset.cb; eTo = go; }
+  else return;
+  drawE();
+});
+drawE();
+
+document.querySelector(".top").addEventListener("click", (e) => {
+  const p = e.target.dataset.p; if (!p) return;
+  document.querySelectorAll(".top button").forEach((b) => b.classList.toggle("on", b === e.target));
+  document.querySelectorAll(".page").forEach((x) => x.classList.toggle("on", x.id === `p-${p}`));
+});
+drawA(); drawB(); drawC(); drawD();
+</script>
+</body>
+</html>

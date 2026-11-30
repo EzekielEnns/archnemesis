@@ -110,6 +110,7 @@ type Row =
   | "libs"
   | "entities"
   | "notes"
+  | "code"
   | "comments"
   | "columns"
   | "connects"
@@ -125,6 +126,7 @@ const ROW_ONE: Record<Row, string> = {
   libs: "library",
   entities: "entity",
   notes: "note",
+  code: "code",
   comments: "comment",
   columns: "column",
   connects: "connection",
@@ -140,6 +142,7 @@ const ROW_NAME: Record<Row, string> = {
   libs: "Libraries",
   entities: "Entities",
   notes: "Notes",
+  code: "Code",
   comments: "Comments",
   columns: "Columns",
   connects: "Connections",
@@ -521,6 +524,7 @@ interface Parts {
 }
 
 /** The rows a box has: each with a count and a peek at what's in it. Empty ones aren't rows. */
+const CODE_KINDS: ReadonlySet<string> = new Set(["module", "function", "component", "app"]);
 function partsOf(idx: ModelIndex, o: ModelObject): Parts {
   const refs = referencesOf(idx, o);
   const libs = refs.filter((r) => r.kind === "dependency");
@@ -541,6 +545,11 @@ function partsOf(idx: ModelIndex, o: ModelObject): Parts {
   const ents = entitiesOf(idx, o);
   if (o.kind !== "library" && o.kind !== "actor")
     rows.push({ row: "entities", n: ents.length, peek: ents.map((e) => e.name).join(", ") });
+  // A sketch of its code, for what is code or holds it.
+  if (CODE_KINDS.has(o.kind)) {
+    const lines = o.code ? o.code.split("\n") : [];
+    rows.push({ row: "code", n: lines.length, peek: lines[0]?.trim() ?? "" });
+  }
   rows.push({ row: "notes", n: notes.length, peek: notes[0] ?? "" });
   rows.push({ row: "comments", n: comments.length, peek: comments[0]?.text ?? "" });
   return { rows };
@@ -891,6 +900,8 @@ function RowView(
       return <EntitiesView {...p} />;
     case "notes":
       return <NotesView {...p} />;
+    case "code":
+      return <CodeView {...p} />;
     case "comments":
       return <CommentsView {...p} />;
     case "connects":
@@ -1786,6 +1797,29 @@ function ContextView(p: ViewProps) {
         }
       />
       <div className="nc-hint">The first line is its summary on the card.</div>
+    </div>
+  );
+}
+
+/** A sketch of its code: typed or pasted here, drawn on the box with the Code layer on. */
+function CodeView(p: ViewProps) {
+  const text = p.o.code ?? "";
+  return (
+    <div className="nc-context nc-code">
+      <TextField
+        multiline
+        className="nc-context-in nc-code-in"
+        value={text}
+        placeholder={"export const next = (plan: Plan, facts: Facts): Position =>\n  // …"}
+        onCommit={(t) => {
+          const next = t.replace(/\s+$/, "");
+          if (p.canEdit && next !== text) p.save({ code: next || undefined }, "set code");
+        }}
+      />
+      <div className="nc-hint">
+        A sketch, not the whole file: the shape and the calls that matter. Layers → Code draws it on
+        the box.
+      </div>
     </div>
   );
 }

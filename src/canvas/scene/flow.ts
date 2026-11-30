@@ -3,7 +3,6 @@
 import { BitmapText, Container, Graphics } from "pixi.js";
 import { visibleWorld } from "../camera";
 import { type Point, type Route, route, routePoint } from "../../../shared/geometry";
-import { frameOf } from "./lookup";
 import type { SceneState } from "./state";
 import { FONT, THEME } from "./theme";
 import type { EdgeView } from "./types";
@@ -130,23 +129,6 @@ export function drawSteps(state: SceneState, px: number): void {
     c.addChild(g, t);
     c.scale.set(px);
     c.position.set(at.x - 12 * px + nth * 22 * px, at.y);
-    state.stepLayer.addChild(c);
-  }
-  // ✦ on what's new, top right of the box (or the frame's title, for a file).
-  for (const id of state.spot?.marked ?? []) {
-    const n = state.views.get(id)?.node ?? frameOf(state, id);
-    if (!n) continue;
-    const c = new Container();
-    const g = new Graphics()
-      .circle(0, 0, 9)
-      .fill(THEME.edgePath)
-      .stroke({ color: 0x0f1115, width: 2 });
-    const t = new BitmapText({ text: "✦", style: { fontFamily: FONT, fontSize: 11 } });
-    t.tint = 0x1a1406;
-    t.position.set(-t.width / 2, -t.height / 2 - 0.5);
-    c.addChild(g, t);
-    c.scale.set(px);
-    c.position.set(n.x + n.w - 2 * px, n.y + 2 * px);
     state.stepLayer.addChild(c);
   }
 }

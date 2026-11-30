@@ -787,6 +787,30 @@ describe("arrows people asked for", () => {
     expect(on()).toEqual(["a", "b", "bus", "c", "d"]);
   });
 
+  it("a box's code sketch is written, read back and kept in its file", async () => {
+    const h = memHost({});
+    const w = await call(h, "write", {
+      yaml: [
+        "objects:",
+        '  api: {kind: app, context: "The API."}',
+        "  next:",
+        "    kind: function",
+        "    in: api",
+        '    context: "The next step."',
+        "    code: |",
+        "      export const next = (plan: Plan, facts: Facts): Position =>",
+        "        plan.steps.find((s) => !done(s, facts)) ?? DONE;",
+      ].join("\n"),
+    });
+    expect(w.isError, w.text).toBeFalsy();
+    const o = [...h.state().objects.values()].find((x) => x.key === "next" || x.id === "next")!;
+    expect(o.code).toBe(
+      "export const next = (plan: Plan, facts: Facts): Position =>\n  plan.steps.find((s) => !done(s, facts)) ?? DONE;",
+    );
+    const r = await call(h, "read", { ref: "next" });
+    expect(r.text).toContain("plan.steps.find");
+  });
+
   it("a real package whose version couldn't be looked up isn't called made up", async () => {
     const h = memHost({
       experiments: ["offshelf"],
@@ -994,6 +1018,39 @@ describe("design", () => {
     expect(t[1]).toMatch(/^It follows git, so your writes go to your fork delivery@agent-zeek/);
     expect(t[2]).toContain("one view: landscape (follows rules");
     expect(t[2]).toContain("boxes: [...]");
+  });
+
+  it("a fork carries its plan and starts as scratch; list shows both", async () => {
+    const got: unknown[] = [];
+    const designs: Designs = {
+      list: () => [
+        {
+          key: "shop",
+          name: "Shop",
+          objects: 1,
+          views: 1,
+          url: "u",
+          forks: [
+            { key: "shop@idea", by: "claude", scratch: true, plan: "Goal: x\nIn: y", url: "f" },
+          ],
+        },
+      ],
+      fork: async (_d, name, plan) => {
+        got.push(name, plan);
+        return { key: "shop@idea", url: "f", scratch: true };
+      },
+      describe: async (_d, set) => JSON.stringify(set),
+    };
+    const run = (a: Record<string, unknown>) => runTool(tool("design"), { designs }, a);
+    const f = await run({ action: "fork", name: "idea", plan: "Goal: x" });
+    expect(got).toEqual(["idea", "Goal: x"]);
+    expect(f.text).toContain("scratch fork: a try at one idea");
+    expect((await run({})).text).toContain('shop@idea  scratch fork by claude · "Goal: x"');
+    expect((await run({ action: "plan" })).isError).toBe(true);
+    expect((await run({ action: "plan", plan: "Goal: z" })).text).toBe(
+      '{"plan":"Goal: z","keep":false}',
+    );
+    expect((await run({ action: "keep" })).text).toBe('{"keep":true}');
   });
 });
 

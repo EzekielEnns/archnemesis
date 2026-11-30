@@ -110,6 +110,7 @@ export function sceneCallbacks(deps: SceneDeps, getScene: () => Scene): SceneCal
     },
     onArrowShape: (from, to, drawnShape) => {
       const { diagramId: d, run: r, spread: sp } = latest.current;
+      if (latest.current.codeOn) return false;
       const up = (b: { x: number; y: number }) => ({ x: b.x, y: Math.round(sp.up(b.y)) });
       const shape = drawnShape && {
         ...drawnShape,

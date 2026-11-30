@@ -1,0 +1,62 @@
+/* The Code layer: a box's code sketch, drawn over the box. */
+.code-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.code-node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: #0b0d11;
+  border: 1px solid #353d4a;
+  border-radius: 10px;
+  overflow: hidden;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+.code-node-head {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border-bottom: 1px solid #262c36;
+  font-size: 11.5px;
+  color: #8b93a3;
+  white-space: nowrap;
+}
+.code-node-head b {
+  color: #e6e9ef;
+  font-weight: 600;
+}
+.code-node-body pre {
+  margin: 0;
+  padding: 8px 11px;
+  font:
+    11px/16px ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  color: #cfd5df;
+  background: transparent !important;
+  white-space: pre;
+  overflow: hidden;
+}
+.code-node-body code {
+  font: inherit;
+}
+
+/* The card's Code row: the sketch, typed as code. */
+.node-card .nc-code-in {
+  font:
+    11.5px/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  white-space: pre;
+  overflow: auto;
+  min-height: 180px;
+  tab-size: 2;
+}

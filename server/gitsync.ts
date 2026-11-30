@@ -390,7 +390,7 @@ export class GitSync {
    * fork to stack this one on (a plan on an unmerged map): it starts from that fork's head,
    * its branch from that fork's branch, and its diff and pull request are against it.
    */
-  async fork(by: Principal, name?: string, from?: string): Promise<Live> {
+  async fork(by: Principal, name?: string, from?: string, plan?: string): Promise<Live> {
     const parentRun = from ? this.runOf(from) : null;
     // The parent's edits so far, committed, so the new branch starts from them.
     if (parentRun) await this.commit(parentRun);
@@ -418,6 +418,8 @@ export class GitSync {
       agent,
       createdAt: new Date().toISOString(),
       branch: `archnm/${this.binding.design}/${n}`,
+      plan: plan?.trim() || null,
+      scratch: agent,
     };
     this.hub.store.addFork(row);
     const live = await this.hub.openFork(row, parentRun?.live ?? this.main);
@@ -890,7 +892,8 @@ export class GitSync {
       "Merging this closes the fork in Archnemesis; everyone on it moves back to main.",
     ].join("\n");
     run.row.proposedAt = new Date().toISOString();
-    this.hub.store.updateFork(doc, { proposedAt: run.row.proposedAt });
+    run.row.scratch = false;
+    this.hub.store.updateFork(doc, { proposedAt: run.row.proposedAt, scratch: false });
     // With Archnemesis's GitHub App on the repo and the person signed in to GitHub, Archnemesis opens
     // the pull request as them. Otherwise it hands back the forge's prefilled page.
     let pr: PullState | null = null;
@@ -923,6 +926,15 @@ export class GitSync {
       pr,
       signIn,
     };
+  }
+
+  /** A fork's plan (its words; "" clears it), and keeping it: no longer a scratch try. */
+  describe(doc: string, set: { plan?: string; keep?: boolean }): void {
+    const run = this.runOf(doc);
+    if (set.plan !== undefined) run.row.plan = set.plan.trim().slice(0, 8000) || null;
+    if (set.keep) run.row.scratch = false;
+    this.hub.store.updateFork(doc, { plan: run.row.plan ?? null, scratch: !!run.row.scratch });
+    this.announce();
   }
 
   /** Throw a fork away: its branch is deleted and its tabs move to main. */
@@ -984,6 +996,8 @@ export class GitSync {
         present: this.hub.present(r.row.doc),
         proposedAt: r.row.proposedAt ?? null,
         pr: r.pr,
+        scratch: !!r.row.scratch,
+        plan: r.row.plan ?? null,
       })),
     };
   }

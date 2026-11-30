@@ -9,7 +9,7 @@ import { GitHubError } from "../github.ts";
 import { body, json } from "../http.ts";
 import type { DesignCall } from "./design.ts";
 
-const POSTS = ["/git", "/sync", "/fork", "/edit", "/merge", "/discard", "/propose"];
+const POSTS = ["/git", "/sync", "/fork", "/edit", "/merge", "/discard", "/propose", "/plan"];
 
 /** Follow a repo: its own on this server ({local: true}), or one at a URL. */
 async function follow(ctx: Ctx, d: DesignCall, b: Record<string, unknown>): Promise<void> {
@@ -80,6 +80,13 @@ async function onRepo(ctx: Ctx, d: DesignCall, git: GitSync, b: Record<string, u
         errors: r.errors,
       });
     }
+    case "/plan":
+      if (!live.branch) return json(res, 409, { error: "that's main: a plan goes on a fork" });
+      git.describe(live.key, {
+        plan: typeof b.plan === "string" ? b.plan : undefined,
+        keep: b.keep === true,
+      });
+      return json(res, 200, { ok: true });
     case "/propose":
       return json(
         res,

@@ -111,6 +111,10 @@ export interface ForkRow {
   parent?: string | null;
   /** Its git branch. Null on forks made before the rename: those keep their `atlas/...` branch. */
   branch?: string | null;
+  /** What it's for, in the words of whoever is working on it: the goal, what's in and out, the steps, what's still open. */
+  plan?: string | null;
+  /** A try at an idea, not yet something to keep: an agent's fork starts as one. Keeping or proposing it ends that. */
+  scratch?: boolean;
 }
 
 const COMPACT_EVERY = 500;
@@ -161,6 +165,9 @@ export class DocStore {
     if (!cols.includes("pr_number")) this.db.exec("ALTER TABLE forks ADD COLUMN pr_number INTEGER");
     if (!cols.includes("parent")) this.db.exec("ALTER TABLE forks ADD COLUMN parent TEXT");
     if (!cols.includes("branch")) this.db.exec("ALTER TABLE forks ADD COLUMN branch TEXT");
+    if (!cols.includes("plan")) this.db.exec("ALTER TABLE forks ADD COLUMN plan TEXT");
+    if (!cols.includes("scratch"))
+      this.db.exec("ALTER TABLE forks ADD COLUMN scratch INTEGER NOT NULL DEFAULT 0");
   }
 
   /**
@@ -378,6 +385,8 @@ export class DocStore {
       prNumber: r.pr_number == null ? null : Number(r.pr_number),
       parent: (r.parent as string | null) ?? null,
       branch: (r.branch as string | null) ?? null,
+      plan: (r.plan as string | null) ?? null,
+      scratch: !!r.scratch,
     }));
   }
 
@@ -392,7 +401,7 @@ export class DocStore {
   addFork(f: ForkRow): void {
     this.db
       .prepare(
-        "INSERT INTO forks (doc, design, name, base, head, status, by_id, by_name, agent, created_at, parent, branch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO forks (doc, design, name, base, head, status, by_id, by_name, agent, created_at, parent, branch, plan, scratch) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         f.doc,
@@ -407,13 +416,21 @@ export class DocStore {
         f.createdAt,
         f.parent ?? null,
         f.branch ?? null,
+        f.plan ?? null,
+        f.scratch ? 1 : 0,
       );
   }
 
   updateFork(
     doc: string,
-    set: Partial<Pick<ForkRow, "base" | "head" | "status" | "proposedAt" | "prNumber">>,
+    set: Partial<
+      Pick<ForkRow, "base" | "head" | "status" | "proposedAt" | "prNumber" | "plan" | "scratch">
+    >,
   ): void {
+    if (set.plan !== undefined)
+      this.db.prepare("UPDATE forks SET plan = ? WHERE doc = ?").run(set.plan, doc);
+    if (set.scratch !== undefined)
+      this.db.prepare("UPDATE forks SET scratch = ? WHERE doc = ?").run(set.scratch ? 1 : 0, doc);
     if (set.prNumber !== undefined)
       this.db.prepare("UPDATE forks SET pr_number = ? WHERE doc = ?").run(set.prNumber, doc);
     if (set.proposedAt !== undefined)

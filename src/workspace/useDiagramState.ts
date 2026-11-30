@@ -77,6 +77,7 @@ export function useDiagramState(store: Store, simple: boolean) {
     setTool: tools.setTool,
     spread: view.spread,
     exploded: view.exploded,
+    codeOn: layers.code,
   };
   return {
     store,

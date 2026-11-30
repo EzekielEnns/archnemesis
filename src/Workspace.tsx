@@ -10,7 +10,14 @@ import { EmptyState } from "./ui/Chrome";
 import { Tips } from "./ui/Tips";
 import { OBJECT_DRAG_TYPE } from "./workspace/constants";
 import { Banners } from "./workspace/Banners";
-import { CanvasHost, DiffHost, Legend, NotesHost, PartsHost } from "./workspace/CanvasLayers";
+import {
+  CanvasHost,
+  CodeHost,
+  DiffHost,
+  Legend,
+  NotesHost,
+  PartsHost,
+} from "./workspace/CanvasLayers";
 import { CardHost } from "./workspace/CardHost";
 import { BottomCorner, HelpCorner, PeersIsland, ReportHost } from "./workspace/Corners";
 import { ContextMenuHost, MarkingDialog, PaletteHost } from "./workspace/Dialogs";
@@ -51,6 +58,7 @@ export function Workspace({ store }: { store: Store }) {
         <CanvasHost {...w} />
         <Legend {...w} />
         <PartsHost {...w} />
+        <CodeHost {...w} />
         <DiffHost {...w} />
         <NotesHost {...w} />
         <SidebarHost {...w} />

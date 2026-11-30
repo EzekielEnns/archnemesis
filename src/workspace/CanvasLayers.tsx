@@ -1,5 +1,6 @@
 // What's drawn over the canvas: the colour legend, the layer nodes (references, what arrows
 // carry), the diff markers and the notes.
+import { CodeLayer } from "../ui/CodeLayer";
 import { now } from "../../shared/model.ts";
 import type { ArrowShape } from "../../shared/model.ts";
 import { EDGE_PARTS, PartsLayer } from "../ui/Layers";
@@ -160,6 +161,19 @@ export function PartsHost({
       )}
     </>
   );
+}
+
+/** The Code layer: code sketches drawn over their boxes. */
+export function CodeHost({
+  drawn,
+  scene,
+  ready,
+  idx,
+  diagramId,
+  layers,
+}: Pick<WorkspaceBag, "drawn" | "scene" | "ready" | "idx" | "diagramId" | "layers">) {
+  if (!diagramId || !ready || !drawn || !layers.code) return null;
+  return <CodeLayer scene={scene.current} idx={idx} nodes={drawn.nodes} />;
 }
 
 /** The diff markers over the canvas, while diffing a fork. */

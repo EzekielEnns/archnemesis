@@ -144,6 +144,7 @@ between tables with `column` (and `to_column`).
 | `icon` | The logo to show when the one guessed from tech is wrong: a technology ("rust"), or "none" for no logo. |
 | `path` | A module's place in its repo: repo:path (s-chan:crates/board/src/main.rs). It decides the module's file: code/<repo>/<path>.yaml for a source file, code/<repo>/<path>/_.yaml for a folder or package; its functions and their calls live there too. |
 | `signature` | A function's inputs and what it returns: "(Cart, UserId) -> Order" (a name on an input is optional: "(cart: Cart)"). Quote it. The entities it names are its entities: don't list them in uses. |
+| `code` | A sketch of its code, in its real language (the language comes from its path, or its file's): the shape, not the whole body. About 15 lines: the signature, the calls that matter, `// …` for the rest. A block scalar: code: \|. People read it on the box with the Code layer on. |
 | `uses` | Entities it works with that its signature doesn't name, by name: [Order, Ledger]. A name nothing defines yet becomes a TBD entity. |
 | `package` | A library's package. Libraries live in libraries.yaml. |
 | `columns` | A table's columns, in order. Shown in its panel and given to agents; never drawn as boxes. A foreign key is a connection to the other table with column (and to_column). |

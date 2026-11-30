@@ -417,6 +417,8 @@ interface FObject {
   path?: string;
   package?: Package;
   signature?: string;
+  /** A sketch of its code, as text. */
+  code?: string;
   /** A table's columns, in order. */
   columns?: Column[];
   status?: Status;
@@ -811,6 +813,7 @@ function diskObject(f: FObject): Record<string, unknown> {
     ...(f.path ? { path: f.path } : {}),
     ...(f.package ? { package: f.package } : {}),
     ...(f.signature ? { signature: f.signature } : {}),
+    ...(f.code ? { code: f.code } : {}),
     ...(f.columns ? { columns: f.columns } : {}),
     ...(f.status ? { status: f.status } : {}),
     ...(f.external ? { external: true } : {}),
@@ -868,6 +871,7 @@ function fObject(
       ...(o.package.version ? { version: o.package.version } : {}),
     };
   if (o.signature) f.signature = o.signature;
+  if (o.code) f.code = o.code;
   if (o.columns?.length) f.columns = o.columns.map(fColumn);
   if (o.status !== "live") f.status = o.status;
   if (o.external) f.external = true;
@@ -2060,6 +2064,7 @@ export function readFiles(raw: Map<string, string>): { model: FileModel; problem
           path: readPath(at("path"), id, kind, o.path, err),
           package: readPackage(at("package"), id, kind, o.package, err),
           signature: textOf(at("signature"), id, "signature", o.signature),
+          code: textOf(at("code"), id, "code", o.code)?.replace(/\s+$/, "") || undefined,
           columns: readColumns(at("columns"), id, kind, o.columns, err),
           status,
           external: readFlag(at("external"), id, "external", o.external, err),
@@ -3027,6 +3032,7 @@ export function toOps(state: ModelState, model: FileModel): Op[] {
       ...(f.path ? { path: f.path } : {}),
       ...(f.package ? { package: f.package } : {}),
       ...(f.signature ? { signature: f.signature } : {}),
+      ...(f.code ? { code: f.code } : {}),
       ...(f.columns?.length ? { columns: f.columns } : {}),
       status: f.status ?? "live",
       parentId: f.in ? id(f.in) : null,

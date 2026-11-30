@@ -230,6 +230,8 @@ export interface Backend {
     merge(doc: string): Promise<{ result: string }>;
     propose(doc: string): Promise<Proposal>;
     discard(doc: string): Promise<void>;
+    /** A fork's plan, and keeping a scratch fork (the server only). */
+    describe?(doc: string, set: { plan?: string; keep?: boolean }): Promise<void>;
     /** On a fork: what changed since it started (null: nothing to say). */
     whatsNew(doc: string): Promise<WhatsNew | null>;
   };

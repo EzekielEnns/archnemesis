@@ -30,6 +30,8 @@ interface Latest {
   setTool: Dispatch<SetStateAction<ToolId>>;
   spread: Spread;
   exploded: Exploded | null;
+  /** The Code layer is on: boxes are drawn spread out, so nothing dragged is saved. */
+  codeOn: boolean;
 }
 export type LatestRef = MutableRefObject<Latest>;
 
